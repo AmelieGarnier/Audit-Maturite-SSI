@@ -8,7 +8,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/hanken-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -16,12 +17,13 @@
   <header class="topbar">
     <button class="topbar-menu" id="menu-toggle" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
     <div class="topbar-title"><b id="top-audit">SSI Audit</b><small id="top-view"></small></div>
+    <span class="topbar-meta"><span class="tb-chip" id="top-date" hidden></span><span id="top-mode" class="tb-mode"></span></span>
     <span id="top-save" class="save" data-state="ok" aria-hidden="true"></span>
   </header>
   <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
     <div class="brand">
       <svg class="mark" viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><rect x="0" y="16" width="4" height="8" rx="1"/><rect x="6" y="12" width="4" height="12" rx="1"/><rect x="12" y="8" width="4" height="16" rx="1"/><rect x="18" y="4" width="4" height="20" rx="1" class="mark-off"/><rect x="24" y="0" width="4" height="24" rx="1" class="mark-off"/></svg>
-      <div><b>SSI Audit</b><span>Maturité de la sécurité</span></div>
+      <div><b>SSI <i>Audit</i></b><span>Maturité · risques</span></div>
     </div>
     <div class="current-audit">
       <span id="audit-name">—</span>
@@ -30,10 +32,10 @@
     </div>
     <nav id="nav"></nav>
     <div class="side-foot">
-      <button class="side-action" id="btn-xlsx" data-need-audit>Exporter la matrice Excel</button>
-      <button class="side-action" id="btn-json" data-need-audit>Sauvegarder en JSON</button>
-      <button class="side-action" id="btn-print" data-need-audit>Imprimer ou PDF</button>
-      <a class="side-action" id="btn-logout" href="login.php?logout=1" hidden>Se déconnecter</a>
+      <button class="side-action" id="btn-xlsx" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Exporter la matrice Excel</button>
+      <button class="side-action" id="btn-json" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Sauvegarder en JSON</button>
+      <button class="side-action" id="btn-print" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 14h10v6H7z"/></svg>Imprimer ou PDF</button>
+      <a class="side-action" id="btn-logout" href="login.php?logout=1" hidden><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>Se déconnecter</a>
       <div class="status"><span id="mode-badge" class="mode"></span><span id="save-state" class="save" data-state="ok">Enregistré</span></div>
     </div>
   </aside>

@@ -211,7 +211,7 @@ L'application est alors disponible sur <http://localhost:8080>.
 │   ├── data/questions.js      Questions en langage courant et échelle de réponse
 │   ├── data/demo-globalgreen.js  Démonstration : audit Global Green (matrice v1.3)
 │   ├── css/style.css          Styles (thèmes clair et sombre, ordinateur et téléphone)
-│   ├── fonts/                 Police Archivo auto-hébergée (licence SIL OFL)
+│   ├── fonts/                 Polices Fraunces, Hanken Grotesk et JetBrains Mono auto-hébergées (licence SIL OFL)
 │   └── vendor/chart.umd.min.js   Chart.js 4 (licence MIT)
 ├── tests/
 │   ├── calc.test.js           Tests du moteur
@@ -242,7 +242,7 @@ Les tests vérifient les règles de calcul. Ils comparent aussi l'outil à la **
 - **Conception et développement de l'outil :** Amélie Garnier.
 - **Matrice d'audit de maturité SSI Global Green** (classeur Excel d'origine, catalogue, méthode et jeu de démonstration) : Groupe ERIS 2, composé de Julien Escarre, Tommy Soler et Amélie Garnier. Mastère ERIS, ORT Toulouse.
 - **Chart.js** © Chart.js Contributors, licence MIT.
-- **Archivo** © The Archivo Project Authors, licence SIL Open Font License 1.1.
+- **Fraunces** © The Fraunces Project Authors, **Hanken Grotesk** © The Hanken Grotesk Project Authors et **JetBrains Mono** © The JetBrains Mono Project Authors, licence SIL Open Font License 1.1.
 
 ## Licence
 

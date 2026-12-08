@@ -7,9 +7,9 @@
   var state = { audit: null, view: 'audits', filters: {}, charts: [], drawerId: null, saveTimer: null, campaign: null };
 
   var VIEWS = [
-    ['audits', 'Audits', '▤'], ['tableau', 'Tableau de bord', '◔'], ['organisation', 'Organisation', '⌂'],
-    ['questionnaire', 'Questionnaire', '✎'], ['matrice', 'Matrice d\'audit', '▦'], ['plan', 'Plan d\'action', '☰'],
-    ['preuves', 'Preuves', '❐'], ['kpi', 'KPI', '↗']
+    ['audits', 'Audits', 'folder'], ['tableau', 'Tableau de bord', 'home'], ['organisation', 'Organisation', 'building'],
+    ['questionnaire', 'Questionnaire', 'clipboard'], ['matrice', 'Matrice d\'audit', 'grid'], ['plan', 'Plan d\'action', 'tasks'],
+    ['preuves', 'Preuves', 'file'], ['kpi', 'KPI', 'gauge']
   ];
   var LISTES = CAT.LISTES;
   var METHODES = LISTES.methodes;
@@ -25,9 +25,38 @@
   var NON_RETENU = [['partieNonRetenue', 'Partie non retenue'], ['justificationDetaillee', 'Justification détaillée'], ['risqueAssocie', 'Risque associé'],
     ['mesureCompensatoire', 'Mesure compensatoire'], ['risqueResiduelAccepte', 'Risque résiduel accepté'], ['acceptePar', 'Accepté par'],
     ['conditionsReevaluation', 'Conditions de réévaluation ou d\'évolution'], ['prochaineReevaluation', 'Prochaine réévaluation']];
-  var COLORS = { green: '#1F4F82', green2: '#2E8B6E', light: '#7DAA4C', blue: '#1F6680', orange: '#DD6B20', red: '#B42318', yellow: '#E3B23C', grey: '#6A7783' };
+  var COLORS = { green: '#1E2642', green2: '#22A06B', light: '#7DAA4C', blue: '#3B82F6', orange: '#F08C2E', red: '#E5484D', yellow: '#F5B342', grey: '#7A8299' };
   var RISK_COLORS = { 'Critique': COLORS.red, 'Élevé': COLORS.orange, 'Moyen': COLORS.yellow, 'Faible': COLORS.green2 };
   var PRIO_COLORS = { P1: COLORS.red, P2: COLORS.orange, P3: COLORS.yellow, OK: COLORS.green2 };
+
+  // ---------- Icônes (traits, grille 24 × 24) ----------
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+    folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>',
+    building: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+    clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+    clipcheck: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    tasks: '<path d="m4 6 1.5 1.5L8 5"/><path d="m4 12 1.5 1.5L8 11"/><path d="m4 18 1.5 1.5L8 17"/><path d="M11 6h9M11 12h9M11 18h9"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/>',
+    gauge: '<path d="M12 14 16 9"/><path d="M3.5 17a9 9 0 1 1 17 0"/><circle cx="12" cy="14" r="1.2"/>',
+    shield: '<path d="M12 3 4.5 6v6c0 4.6 3.2 8.2 7.5 9 4.3-.8 7.5-4.4 7.5-9V6z"/>',
+    shieldcheck: '<path d="M12 3 4.5 6v6c0 4.6 3.2 8.2 7.5 9 4.3-.8 7.5-4.4 7.5-9V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+    alert: '<path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20.5V16h-4.5"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    up: '<path d="M4 17 10 11l4 4 6-7"/><path d="M15 8h5v5"/>',
+    down: '<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>',
+    flat: '<path d="M4 12h15M14 7l5 5-5 5"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/><path d="M8.7 16a5 5 0 0 1 6.6 0"/><path d="M12 19.5h.01"/>',
+    code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    brain: '<path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3.2 3.2 0 0 0 7.5 18 2.5 2.5 0 0 0 12 19.5V5.5A2.5 2.5 0 0 0 9 4.5z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3.2 3.2 0 0 1-3.5 5.3 2.5 2.5 0 0 1-4.5 1.5"/>'
+  };
+  function icon(n, cls) { return '<svg class="svg-i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
 
   // ---------- Utilitaires ----------
   function esc(s) {
@@ -178,13 +207,16 @@
     var a = state.audit;
     $('#audit-name').textContent = a ? a.meta.organisation : 'Aucun audit ouvert';
     $('#audit-sub').textContent = a ? ('Audit du ' + fmtDate(a.meta.dateAudit) + (a.meta.demo ? ', démonstration' : '')) : '';
-    $('#top-audit').textContent = a ? a.meta.organisation : 'SSI Audit';
     var cur = VIEWS.filter(function (v) { return v[0] === state.view; })[0];
-    $('#top-view').textContent = cur ? cur[1] : '';
+    $('#top-audit').innerHTML = icon(state.view === 'tableau' ? 'shieldcheck' : (cur ? cur[2] : 'shield')) + '<span>' + esc(state.view === 'tableau' ? 'Pilotage des risques SSI' : (cur ? cur[1] : 'SSI Audit')) + '</span>';
+    $('#top-view').textContent = a ? a.meta.organisation + (a.meta.demo ? ' · démonstration' : '') : 'Aucun audit ouvert';
+    var td = $('#top-date');
+    td.hidden = !a;
+    td.innerHTML = a ? icon('calendar') + '<span>Audit du ' + esc(fmtDate(a.meta.dateAudit)) + '</span>' : '';
     $$('[data-need-audit]').forEach(function (b) { b.disabled = !a; });
     $('#nav').innerHTML = VIEWS.map(function (v) {
       var dis = !a && v[0] !== 'audits';
-      return '<a href="#/' + v[0] + '" class="' + (state.view === v[0] ? 'active' : '') + (dis ? ' disabled' : '') + '"' + (dis ? ' aria-disabled="true" tabindex="-1"' : '') + '>' + esc(v[1]) + '</a>';
+      return '<a href="#/' + v[0] + '" class="' + (state.view === v[0] ? 'active' : '') + (dis ? ' disabled' : '') + '"' + (dis ? ' aria-disabled="true" tabindex="-1"' : '') + '><span class="ico">' + icon(v[2]) + '</span>' + esc(v[1]) + '</a>';
     }).join('');
   }
 
@@ -212,6 +244,8 @@
     updateChrome();
     document.body.classList.remove('nav-open'); $('#menu-toggle').setAttribute('aria-expanded', 'false');
     var fn = { audits: viewAudits, tableau: viewTableau, organisation: viewOrganisation, questionnaire: viewQuestionnaire, matrice: viewMatrice, plan: viewPlan, preuves: viewPreuves, kpi: viewKpi }[state.view];
+    main.classList.toggle('enter', state.view !== state.lastView || (state.audit && state.audit.id) !== state.lastAudit);
+    state.lastView = state.view; state.lastAudit = state.audit && state.audit.id;
     try { fn(); } catch (e) { main.innerHTML = '<div class="card err">Erreur d\'affichage : ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
     main.scrollTop = 0;
   }
@@ -296,7 +330,7 @@
       heat += '<tr><th>' + esc(C.GRAVITES[4 - g]) + '</th>';
       [1, 2, 3, 4].forEach(function (v) {
         var n = s.heatmap[g + 'x' + v] || 0, cl = slug(C.niveauRisque(g * v));
-        heat += '<td class="h-' + cl + (n ? ' clickable' : '') + '"' + (n ? ' data-act="filter-heat" data-g="' + g + '" data-v="' + v + '" tabindex="0"' : '') + '>' + (n || '') + '</td>';
+        heat += '<td class="h-' + cl + (n ? ' clickable' : '') + '"' + (n ? ' data-act="filter-heat" data-g="' + g + '" data-v="' + v + '" tabindex="0"' : '') + '>' + (n ? '<b>' + n + '</b>' : '') + '</td>';
       });
       heat += '</tr>';
     });
@@ -314,19 +348,88 @@
       return '<li data-act="filter-meth" data-m="' + esc(m) + '" tabindex="0"><span>' + esc(m) + '</span><span class="hb-track"><i style="width:' + Math.round(100 * s.methodes[m] / maxM) + '%"></i></span><span class="hb-n">' + s.methodes[m] + '</span></li>';
     }).join('') + '</ul>' : '<p class="muted">Aucune méthode renseignée.</p>';
 
-    main.innerHTML = head('Tableau de bord', 'Audit de ' + esc(a.meta.organisation) + ' du ' + esc(fmtDate(a.meta.dateAudit)) + '. Chaque élément ouvre la matrice filtrée.') +
+    // --- Pilotage : démarche, indicateurs clés, écarts, registre, actions, suivi ---
+    var rows = C.retenus(a).map(function (it) { return { it: it, c: C.compute(it) }; });
+    var done = function (r) { return r.c.realise || r.it.actionRealisee === true || r.it.statutAction === 'Réalisé'; };
+    var gaps = rows.filter(function (r) { return r.c.evalue && r.c.ecart > 0; })
+      .sort(function (x, y) { return (y.c.criticite - x.c.criticite) || ((y.c.risqueActuel || 0) - (x.c.risqueActuel || 0)) || x.it.id.localeCompare(y.it.id); });
+    var open = gaps.filter(function (r) { return !done(r); });
+    var p1Open = open.filter(function (r) { return r.c.priorite === 'P1'; }).length;
+    var avAvg = gaps.length ? gaps.reduce(function (t, r) { return t + (+r.it.avancement || 0); }, 0) / gaps.length : 0;
+    var nResp = (a.questionnaires || []).reduce(function (t, c) { return t + ((c.reponses || []).length); }, 0);
+    var nCh = (a.chantiers || []).filter(function (c) { return c.type !== 'recurrent'; }).length;
+    var cover = s.retenus ? Math.round(100 * s.evalues / s.retenus) : 0;
+    var ci = s.classesRisque.initial.Critique || 0, ca = s.classesRisque.apres.Critique || 0;
+    var short = function (t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+    var srcIco = function (src) { return src === 'CIS' ? 'wifi' : src === 'SPEC' ? 'code' : 'shield'; };
+    var trend = function (r) { return done(r) ? icon('down', 'trend down') : r.c.priorite === 'P1' ? icon('up', 'trend up') : icon('flat', 'trend flat'); };
+    var flow = '<nav class="flow" aria-label="Démarche d\'audit">' +
+      '<button class="flow-step s1" data-act="goto" data-view="questionnaire"><span class="fi">' + icon('clipboard') + '</span><span class="fl">Questionnaire<small>auto-évaluation</small></span><span class="fb navy">' + nResp + '</span></button><span class="flow-arrow">' + icon('arrow') + '</span>' +
+      '<button class="flow-step s2" data-act="goto" data-view="matrice"><span class="fi">' + icon('brain') + '</span><span class="fl">Analyse COBIT<small>' + s.evalues + ' points évalués</small></span></button><span class="flow-arrow">' + icon('arrow') + '</span>' +
+      '<button class="flow-step s3" data-act="filter-prio" data-p="P1"><span class="fi">' + icon('alert') + '</span><span class="fl">Écarts prioritaires<small>P1 à traiter sous 3 mois</small></span><span class="fb">' + p1Open + '</span></button><span class="flow-arrow">' + icon('arrow') + '</span>' +
+      '<button class="flow-step s4" data-act="goto" data-view="plan"><span class="fi">' + icon('clipcheck') + '</span><span class="fl">Plan d\'action<small>' + gaps.length + ' actions · ' + nCh + ' chantiers</small></span></button></nav>';
+    var tile = function (cls, ic, val, label, pct, sub, mark) {
+      return '<div class="tile ' + cls + '"><div class="tile-row"><span class="tile-ico">' + icon(ic) + '</span><div><span class="t-value">' + val + '</span><span class="t-label">' + label + '</span></div></div>' +
+        '<div class="tbar"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i>' + (mark !== undefined ? '<b style="left:' + mark + '%" title="Cible"></b>' : '') + '</div><span class="t-sub">' + sub + '</span></div>';
+    };
+    var tiles = '<section class="tiles">' +
+      tile('red', 'alert', p1Open, 'Écarts critiques (P1)', gaps.length ? 100 * p1Open / gaps.length : 0, 'P2 : ' + s.priorites.P2 + ' · P3 : ' + s.priorites.P3) +
+      tile('orange', 'flag', open.length, 'Actions ouvertes', avAvg, (gaps.length - open.length) + ' réalisée(s) · avancement ' + fmt(avAvg, 0) + ' %') +
+      tile('blue', 'shieldcheck', fmt(s.maturite, 1) + '<small> / 5</small>', 'Maturité moyenne', 20 * (s.maturite || 0), 'cible ' + fmt(s.cibleMoyenne, 1) + ' · ' + fmt(s.conformite) + ' % à la cible', 20 * (s.cibleMoyenne || 0)) +
+      tile('navy', 'refresh', cover + '<small> %</small>', 'Couverture de l\'évaluation', cover, s.evalues + ' / ' + s.retenus + ' points · critiques ' + ci + ' → ' + ca + ' après plan') +
+      '</section>';
+    var gapList = gaps.slice(0, 5).map(function (r) {
+      return '<button class="ritem ' + slug(r.c.priorite) + '" data-act="open-item" data-id="' + esc(r.it.id) + '"><span class="ri-ico">' + icon(srcIco(r.it.src)) + '</span>' +
+        '<span class="ri-body"><span class="ri-title" title="' + esc(r.it.titre) + '">' + esc(r.it.titre) + '</span>' +
+        '<span class="ri-meta"><span class="ref">' + esc(refLabel(r.it)) + '</span><span>' + icon('gauge') + 'Niv. ' + r.it.niveau + ' → ' + r.it.cible + '</span><span>' + icon('target') + esc(r.it.gravite || '—') + '</span></span></span>' +
+        '<span class="ri-side">' + prioBadge(r.c.priorite) + trend(r) + '</span></button>';
+    }).join('') || '<p class="muted">Aucun écart : toutes les mesures évaluées sont à la cible.</p>';
+    var stDot = function (it) {
+      var m = { 'Réalisé': ['Traité', 'var(--green)'], 'En cours': ['En cours', 'var(--blue)'], 'Reporté': ['Reporté', 'var(--r-high)'] }[it.statutAction] || (it.actionRealisee === true ? ['Traité', 'var(--green)'] : ['Ouvert', 'var(--red)']);
+      return '<span class="status-dot" style="--c:' + m[1] + '">' + m[0] + '</span>';
+    };
+    var reg = gaps.slice().sort(function (x, y) { return ((y.c.risqueActuel || 0) - (x.c.risqueActuel || 0)) || (y.c.criticite - x.c.criticite); }).slice(0, 7);
+    var regHtml = reg.length ? '<table class="table reg"><thead><tr><th>Risque</th><th>Sévérité</th><th>Suivi</th></tr></thead><tbody>' + reg.map(function (r) {
+      return '<tr class="clickable" data-act="open-item" data-id="' + esc(r.it.id) + '" tabindex="0"><td title="' + esc(r.it.titre) + '">' + esc(short(r.it.titre, 46)) + '</td><td>' + badge(r.c.niveauRisqueActuel, 'b-r-' + slug(r.c.niveauRisqueActuel)) + '</td><td>' + stDot(r.it) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<p class="muted">Aucun risque ouvert.</p>';
+    var acts = gaps.slice(0, 6).map(function (r) {
+      return '<li class="' + (done(r) ? 'done' : slug(r.c.priorite)) + '" data-act="open-item" data-id="' + esc(r.it.id) + '" tabindex="0">' + icon('check') + '<span>' + esc(short(r.it.action || ('Traiter : ' + r.it.titre), 125)) +
+        '<small>' + esc(refLabel(r.it)) + ' · ' + esc(r.it.responsable || 'responsable à désigner') + (r.it.echeance ? ' · ' + esc(r.it.echeance) : '') + '</small></span></li>';
+    }).join('') || '<li class="done">' + icon('check') + '<span>Aucune action en attente</span></li>';
+    var rk0 = ['Critique', 'Élevé', 'Moyen', 'Faible'], rv0 = ['--r-crit', '--r-high', '--r-mid', '--r-low'];
+    var totR = rk0.reduce(function (t, k) { return t + (s.classesRisque.actuel[k] || 0); }, 0);
+    var monitor = '<div class="monitor"><div class="mon-donut"><canvas id="ch-mon" aria-label="Répartition du risque actuel"></canvas><div class="mon-center"><div><b>' + totR + '</b><span>risques suivis</span></div></div></div><div class="mon-rows">' +
+      rk0.map(function (k, i) { var n = s.classesRisque.actuel[k] || 0, pc = totR ? Math.round(100 * n / totR) : 0; return '<div class="mon-row" data-act="filter-risk" data-r="' + esc(k) + '" tabindex="0"><span class="dot" style="--c:var(' + rv0[i] + ')"></span><span>' + k + '</span><span class="num">' + n + '</span><span class="pc">' + pc + ' %</span><span class="mbar"><i style="width:' + pc + '%;background:var(' + rv0[i] + ')"></i></span></div>'; }).join('') + '</div></div>';
+
+    main.innerHTML = head('Tableau de bord', '<b class="org">' + esc(a.meta.organisation) + '</b> · audit du ' + esc(fmtDate(a.meta.dateAudit)) + '. Chaque élément ouvre la matrice filtrée.') +
+      flow + tiles +
+      '<section class="grid3">' +
+      '<div class="card"><div class="card-head"><h2>Écarts prioritaires</h2><button class="more" data-act="filter-prio" data-p="P1">Tout voir ' + icon('arrow') + '</button></div><div class="rlist">' + gapList + '</div></div>' +
+      '<div class="card"><div class="card-head"><h2>Gravité × vraisemblance</h2></div>' + heat + '</div>' +
+      '<div class="card"><div class="card-head"><h2>Registre des risques</h2><button class="more" data-act="goto" data-view="plan">Voir le plan ' + icon('arrow') + '</button></div>' + regHtml + '</div>' +
+      '</section>' +
+      '<section class="grid64">' +
+      '<div class="card"><div class="card-head"><h2>Actions recommandées</h2><span class="hint">triées par criticité</span></div><ul class="checklist">' + acts + '</ul></div>' +
+      '<div class="card mon-card"><div class="card-head"><h2>Suivi des risques</h2><span class="hint">risque actuel par point</span></div>' + monitor + '</div>' +
+      '</section>' +
+      '<h2 class="section-title">Analyse détaillée</h2>' +
       lead +
       '<section class="grid2">' +
       '<div class="card"><h2>Maturité par domaine</h2>' + dom + '</div>' +
       '<div><div class="card"><h2>Priorités des écarts</h2>' + prio + '</div>' +
-      '<div class="card"><h2>Évolution du risque</h2><div class="chart"><canvas id="ch-risk" aria-label="Nombre de points par niveau de risque : initial, actuel et après le plan"></canvas></div></div>' +
-      '<div class="card"><h2>Cartographie des risques</h2>' + heat + '</div></div>' +
+      '<div class="card"><h2>Évolution du risque</h2><div class="chart"><canvas id="ch-risk" aria-label="Nombre de points par niveau de risque : initial, actuel et après le plan"></canvas></div></div></div>' +
       '<div class="card"><h2>Critères DICT</h2>' + dict + '</div>' +
       '<div class="card"><h2>Méthodes de vérification</h2>' + meth + '</div>' +
       '<div class="card wide"><h2>Les dix écarts les plus critiques</h2>' + (s.top10.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>Réf.</th><th>Mesure</th><th>Écart</th><th class="hide-m">Criticité</th><th>Priorité</th></tr></thead><tbody>' +
         s.top10.map(function (t) { var it = item(t.id); return '<tr class="clickable" data-act="open-item" data-id="' + esc(t.id) + '" tabindex="0"><td class="ref">' + esc(it ? refLabel(it) : t.id) + '</td><td>' + esc(t.titre) + '</td><td>' + t.ecart + '</td><td class="hide-m">' + t.criticite + '</td><td>' + prioBadge(t.priorite) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">Aucun écart.</p>') + '</div>' +
       '</section>';
 
+    chart('ch-mon', {
+      type: 'doughnut',
+      data: { labels: rk0, datasets: [{ data: rk0.map(function (k) { return s.classesRisque.actuel[k] || 0; }), backgroundColor: rv0.map(function (v) { return cssVar(v, '#888'); }), borderColor: cssVar('--surface', '#fff'), borderWidth: 3 }] },
+      options: { maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } },
+        onClick: function (e, els) { if (els.length) go('matrice', { risque: rk0[els[0].index] }); } }
+    });
     var rk = ['Critique', 'Élevé', 'Moyen', 'Faible'], rv = ['--r-crit', '--r-high', '--r-mid', '--r-low'];
     chart('ch-risk', {
       type: 'bar',
@@ -730,6 +833,8 @@
     'filter-heat': function (el) { go('matrice', { heat: el.dataset.g + 'x' + el.dataset.v }); },
     'filter-dom': function (el) { go('matrice', { src: el.dataset.src, domaine: el.dataset.dom }); },
     'filter-prio': function (el) { go('matrice', { priorite: el.dataset.p }); },
+    'filter-risk': function (el) { go('matrice', { risque: el.dataset.r }); },
+    'goto': function (el) { go(el.dataset.view); },
     'filter-dict': function (el) { go('matrice', { dict: el.dataset.k }); },
     'filter-meth': function (el) { go('matrice', { methode: el.dataset.m }); },
     'add-spec': function () {
@@ -964,6 +1069,9 @@
     var badgeEl = $('#mode-badge');
     badgeEl.textContent = S.mode === 'server' ? 'Mode serveur' : 'Mode local';
     badgeEl.dataset.mode = S.mode;
+    $('#top-mode').textContent = S.mode === 'server' ? 'Serveur' : 'Local';
+    $('#top-mode').dataset.mode = S.mode;
+    $('#top-mode').title = S.mode === 'server' ? 'Mode serveur : base SQLite' : 'Mode local : données dans ce navigateur';
     if (S.mode === 'local' && !S.prefs.get('bannerClosed', false)) $('#local-banner').hidden = false;
     if (S.mode === 'server' && S.authEnabled) $('#btn-logout').hidden = false;
     var cur = S.prefs.get('current', null);
