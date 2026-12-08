@@ -90,7 +90,47 @@ function db(): PDO
     $pdo->exec('CREATE TABLE IF NOT EXISTS q_responses (
         id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL, data TEXT NOT NULL, client TEXT, created_at TEXT NOT NULL)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS q_responses_campaign ON q_responses (campaign_id, created_at)');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS login_failures (ip TEXT NOT NULL, at INTEGER NOT NULL)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip, at)');
     return $pdo;
+}
+
+// ---------- Limitation des tentatives de connexion ----------
+const LOGIN_WINDOW = 900;          // fenêtre d'observation : 15 minutes
+const LOGIN_MAX_PER_IP = 5;        // échecs tolérés par adresse IP dans la fenêtre
+const LOGIN_MAX_GLOBAL = 50;       // échecs tolérés toutes adresses confondues (attaque distribuée)
+
+/** Empreinte de l'adresse IP seule (le navigateur, modifiable par l'attaquant, n'entre pas en compte). */
+function ip_hash(): string
+{
+    $salt = APP_PASSWORD_HASH !== '' ? APP_PASSWORD_HASH : APP_DATA_DIR;
+    return substr(hash('sha256', 'login|' . $salt . '|' . ($_SERVER['REMOTE_ADDR'] ?? '')), 0, 24);
+}
+
+/** Secondes d'attente imposées avant une nouvelle tentative (0 si autorisée). */
+function login_wait(PDO $db): int
+{
+    $now = time();
+    $db->prepare('DELETE FROM login_failures WHERE at < :old')->execute([':old' => $now - 86400]);
+    $st = $db->prepare('SELECT COUNT(*), MIN(at) FROM login_failures WHERE ip = :ip AND at > :since');
+    $st->execute([':ip' => ip_hash(), ':since' => $now - LOGIN_WINDOW]);
+    [$n, $first] = $st->fetch(PDO::FETCH_NUM);
+    if ((int)$n >= LOGIN_MAX_PER_IP) return max(1, (int)$first + LOGIN_WINDOW - $now);
+    $g = $db->prepare('SELECT COUNT(*), MIN(at) FROM login_failures WHERE at > :since');
+    $g->execute([':since' => $now - LOGIN_WINDOW]);
+    [$gn, $gfirst] = $g->fetch(PDO::FETCH_NUM);
+    if ((int)$gn >= LOGIN_MAX_GLOBAL) return max(1, (int)$gfirst + LOGIN_WINDOW - $now);
+    return 0;
+}
+
+function login_failed(PDO $db): void
+{
+    $db->prepare('INSERT INTO login_failures (ip, at) VALUES (:ip, :at)')->execute([':ip' => ip_hash(), ':at' => time()]);
+}
+
+function login_succeeded(PDO $db): void
+{
+    $db->prepare('DELETE FROM login_failures WHERE ip = :ip')->execute([':ip' => ip_hash()]);
 }
 
 /** Client pseudonymisé : empreinte de l'adresse IP et du navigateur, salée par l'installation. */

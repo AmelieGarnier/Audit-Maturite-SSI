@@ -167,16 +167,18 @@ L'application est alors disponible sur <http://localhost:8080>.
 ## Sécurité
 
 - **Navigateur :**
-  - Content-Security-Policy stricte : aucun script externe ni en ligne, Chart.js hébergé localement.
+  - Content-Security-Policy stricte : aucun script externe ni en ligne, Chart.js et polices hébergés localement.
   - Échappement systématique des données affichées.
   - Neutralisation de l'injection de formules dans l'export Excel.
+  - Protection contre le détournement de clic (clickjacking) : la page reste masquée si elle est affichée dans le cadre d'un autre site, y compris sur GitHub Pages où l'en-tête `frame-ancestors` n'est pas disponible.
 - **API :**
   - Requêtes préparées (PDO), validation du schéma et de l'échelle COBIT.
   - Corps de requête limité à 8 Mo, identifiants filtrés par liste blanche.
   - En-tête `X-Requested-With` obligatoire et jeton CSRF sur les écritures.
 - **Session :**
   - Cookie `HttpOnly` et `SameSite=Strict` (`Secure` en HTTPS), `session_regenerate_id` à la connexion.
-  - Ralentissement après 5 échecs, mot de passe vérifié par `password_verify`.
+  - Mot de passe vérifié par `password_verify`, délai aléatoire après chaque échec.
+  - Verrouillage enregistré en base : 15 minutes après 5 échecs depuis une même adresse IP, et pour tous après 50 échecs (attaque distribuée). Pendant le blocage, le mot de passe n'est pas vérifié. Changer de navigateur ou de cookie ne contourne pas le verrou.
 - **Serveur :**
   - `data/`, `lib/` et `config.php` sont inaccessibles depuis le Web.
   - En-têtes `nosniff`, `X-Frame-Options`, `Referrer-Policy` et `Permissions-Policy`.
@@ -186,7 +188,28 @@ L'application est alors disponible sur <http://localhost:8080>.
   - Plafond de 500 réponses par campagne et délai minimal entre deux envois.
 - **Traçabilité :** journal des enregistrements et suppressions, avec le client pseudonymisé.
 
-> En production, placez `data/` hors de la racine web (`data_dir` dans `config.php`) et servez l'application en HTTPS.
+> En production, placez `data/` hors de la racine web (`data_dir` dans `config.php`) et servez l'application en HTTPS. Derrière un reverse proxy, faites transmettre l'adresse IP réelle du client (sinon toutes les tentatives de connexion semblent venir du proxy).
+
+### Tests de sécurité réalisés
+
+| Test | Résultat |
+|---|---|
+| Injection de code (XSS) : audit importé avec du HTML et des scripts dans 2 119 champs, affiché dans toutes les vues | Aucune exécution, contenu affiché comme du texte |
+| Réponse piégée au questionnaire, déposée directement par l'API (nom et commentaires) | Aucune exécution |
+| Appel de l'API sans en-tête `X-Requested-With`, écriture sans jeton CSRF | Refusés (403) |
+| Lien de questionnaire inventé, identifiant `../../etc/passwd`, corps de 9 Mo | Refusés |
+| Envois rapprochés au questionnaire | Bloqués (10 s minimum par client) |
+| 6 tentatives de connexion erronées, avec un navigateur et un cookie différents à chaque fois | 6e tentative refusée (429), même avec le bon mot de passe |
+| Page chargée dans le cadre d'un site tiers | Contenu masqué |
+| Recherche de secrets dans le code et l'historique Git | Aucun |
+
+Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion complet.
+
+### Limites connues
+
+- **GitHub Pages / mode local :** les audits sont stockés non chiffrés dans le navigateur ; éviter les postes partagés et exporter en JSON. Les en-têtes de sécurité HTTP ne peuvent pas être définis (seule la politique de sécurité de la page s'applique).
+- **Questionnaire :** toute personne disposant du lien peut répondre ; les réponses sont déclaratives et l'audit généré reste une présomption à confirmer par des preuves.
+- **Styles en ligne autorisés** (`style-src 'unsafe-inline'`) pour l'affichage des graphiques et jauges ; les scripts, eux, restent strictement bloqués.
 
 ## Architecture
 
@@ -206,6 +229,7 @@ L'application est alors disponible sur <http://localhost:8080>.
 │   ├── js/store.js            Persistance : serveur ou navigateur
 │   ├── js/qshared.js          Questions, liens, agrégation des réponses
 │   ├── js/questionnaire.js    Page du répondant
+│   ├── js/frame-guard.js      Protection contre l'affichage dans un cadre (clickjacking)
 │   ├── data/catalog-data.js   Mesures ANSSI et CIS (question, attendus, méthode, indicateur, gravité, cible, DICT)
 │   ├── data/catalog.js        Listes de valeurs, KPI par défaut
 │   ├── data/questions.js      Questions en langage courant et échelle de réponse

@@ -22,20 +22,26 @@ if (!auth_required()) {
 $error = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     check_csrf();
-    $_SESSION['attempts'] = ($_SESSION['attempts'] ?? 0) + 1;
-    if ($_SESSION['attempts'] > 5) {
-        usleep(min(5, $_SESSION['attempts'] - 5) * 1000000); // ralentit la force brute
-    }
-    if (password_verify((string)($_POST['password'] ?? ''), APP_PASSWORD_HASH)) {
+    $db = db();
+    $wait = login_wait($db);
+    if ($wait > 0) {
+        // Verrouillage : le mot de passe n'est même pas vérifié (pas d'oracle pendant le blocage).
+        http_response_code(429);
+        header('Retry-After: ' . $wait);
+        $error = 'Trop de tentatives. Réessayez dans ' . (int)ceil($wait / 60) . ' minute(s).';
+    } elseif (password_verify((string)($_POST['password'] ?? ''), APP_PASSWORD_HASH)) {
+        login_succeeded($db);
         session_regenerate_id(true);
         $_SESSION['auth'] = true;
         $_SESSION['auth_until'] = time() + 8 * 3600;
-        $_SESSION['attempts'] = 0;
         unset($_SESSION['csrf']);
         header('Location: index.html');
         exit;
+    } else {
+        login_failed($db);
+        usleep(random_int(400000, 900000)); // délai constant et aléatoire : ralentit et brouille la mesure du temps
+        $error = 'Mot de passe incorrect.';
     }
-    $error = 'Mot de passe incorrect.';
 }
 $csrf = csrf_token();
 ?><!DOCTYPE html>
