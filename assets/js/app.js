@@ -496,6 +496,7 @@
     if (f.methode && (it.methodes || []).indexOf(f.methode) < 0) return false;
     if (f.heat) { var p = f.heat.split('x'); if (!c.retenu || !c.evalue || C.poids(it.gravite) !== +p[0] || c.vraisemblance !== +p[1]) return false; }
     if (f.verifier && !it.aVerifier) return false;
+    if (f.preuve && (it.preuves || []).indexOf(f.preuve) < 0) return false;
     if (f.q) { var q = f.q.toLowerCase(); if ((it.id + ' ' + refLabel(it) + ' ' + it.titre + ' ' + it.domaine + ' ' + (it.constat || '')).toLowerCase().indexOf(q) < 0) return false; }
     return true;
   }
@@ -504,7 +505,7 @@
     var domaines = []; a.items.forEach(function (it) { if ((!f.src || it.src === f.src) && domaines.indexOf(it.domaine) < 0) domaines.push(it.domaine); });
     var rows = a.items.filter(function (it) { return refs[it.src] !== false; }).map(function (it) { return { it: it, c: C.compute(it) }; })
       .filter(function (r) { return matchFilters(r.it, r.c, f); });
-    var extra = ['risque', 'dict', 'methode', 'heat', 'verifier'].filter(function (k) { return f[k]; });
+    var extra = ['risque', 'dict', 'methode', 'heat', 'verifier', 'preuve'].filter(function (k) { return f[k]; });
     main.innerHTML = head('Matrice d\'audit', rows.length + (rows.length > 1 ? ' points de contrôle affichés.' : ' point de contrôle affiché.') + ' Ouvrez une ligne pour l\'évaluer.',
       '<button class="btn" data-act="add-spec">Ajouter un contrôle spécifique</button>') +
       '<div class="filters card">' +
@@ -655,6 +656,13 @@
   }
 
   // ---------- Vue : preuves ----------
+  // Colonne « Citée par » : 6 références au plus, puis un lien vers la matrice filtrée.
+  function citesCell(pid, list) {
+    if (!list.length) return '<span class="muted">—</span>';
+    var shown = list.slice(0, 6).map(function (it) { return '<button class="link mono" data-act="open-item" data-id="' + esc(it.id) + '">' + esc(refLabel(it)) + '</button>'; }).join(' ');
+    var more = list.length > 6 ? ' <button class="link more-cites" data-act="filter-preuve" data-p="' + esc(pid) + '">+' + (list.length - 6) + ' autres</button>' : '';
+    return '<span class="cites-n">' + list.length + ' point' + (list.length > 1 ? 's' : '') + '</span> ' + shown + more;
+  }
   function viewPreuves() {
     var a = state.audit;
     var cites = {};
@@ -670,7 +678,7 @@
           '<td><select data-bind="preuves.' + i + '.statut">' + opts(STATUTS_PREUVE.indexOf(p.statut) < 0 && p.statut ? STATUTS_PREUVE.concat([p.statut]) : STATUTS_PREUVE, p.statut) + '</select></td>' +
           '<td><textarea class="full" rows="2" data-bind="preuves.' + i + '.etablit">' + esc(p.etablit || p.commentaire) + '</textarea></td>' +
           '<td><input data-bind="preuves.' + i + '.mesures" value="' + esc(p.mesures) + '"></td>' +
-          '<td>' + ((cites[p.id] || []).map(function (it) { return '<button class="link mono" data-act="open-item" data-id="' + esc(it.id) + '">' + esc(refLabel(it)) + '</button>'; }).join(' ') || '<span class="muted">—</span>') + '</td>' +
+          '<td class="cites">' + citesCell(p.id, cites[p.id] || []) + '</td>' +
           '<td><button class="icon-btn" data-act="del-preuve" data-i="' + i + '" aria-label="Supprimer">✕</button></td></tr>';
       }).join('') : '<tr><td colspan="10" class="muted center">Aucune preuve enregistrée.</td></tr>') + '</tbody></table></div>';
   }
@@ -837,6 +845,7 @@
     'goto': function (el) { go(el.dataset.view); },
     'filter-dict': function (el) { go('matrice', { dict: el.dataset.k }); },
     'filter-meth': function (el) { go('matrice', { methode: el.dataset.m }); },
+    'filter-preuve': function (el) { go('matrice', { preuve: el.dataset.p }); },
     'add-spec': function () {
       var a = state.audit, n = 1, id;
       do { id = 'SPEC-' + (n < 10 ? '0' : '') + n; n++; } while (item(id));
