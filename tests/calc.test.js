@@ -273,6 +273,16 @@ t('suivi : statut, avancement et réalisation restent d\'accord', () => {
   m.avancement = 25; L(m, 'avancement', '', true); assert.deepStrictEqual([m.statutAction, m.actionRealisee], ['En cours', false]);
 });
 
+t('simulateur : du niveau actuel jusqu\'à la fin du plan, sans modifier l\'audit', () => {
+  const it = (id, niveau, cible, gravite) => ({ id, src: 'ANSSI', niveau, cible, gravite, retenue: true });
+  const a = { meta: {}, items: [it('B', 1, 3, 'Moyen'), it('A', 0, 4, 'Critique'), it('C', 3, 3, 'Faible')] }, avant = JSON.stringify(a), p = C.projection(a), s = C.summary(a);
+  assert.deepStrictEqual(p.map((x) => x.id), [null, 'A', 'B']); assert.strictEqual(JSON.stringify(a), avant);
+  const f = p[p.length - 1], moy = (k) => a.items.reduce((t, i) => t + C.compute(i)[k], 0) / 3;
+  assert.ok(Math.abs(p[0].risque - moy('risqueActuel')) < 1e-9 && Math.abs(f.risque - moy('risqueApres')) < 1e-9); assert.ok(Math.abs(f.maturite - 10 / 3) < 1e-9);
+  Object.keys(f.classes).forEach((k) => { assert.strictEqual(p[0].classes[k], s.classesRisque.actuel[k] || 0); assert.strictEqual(f.classes[k], s.classesRisque.apres[k] || 0); });
+  p.forEach((x, i) => assert.ok(!i || x.risque <= p[i - 1].risque));
+});
+
 t('pages : tous les fichiers portent le même numéro de version', () => {
   const v = new Set();
   ['index.html', 'questionnaire.html', 'mentions-legales.html', 'login.php'].forEach((f) => {

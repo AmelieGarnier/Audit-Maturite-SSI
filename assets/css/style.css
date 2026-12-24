@@ -867,3 +867,23 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { background-colo
 @media print { .lg-bar.fait { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .g-bar.fait { background: #1F7A4D; }
 .table textarea[data-bind$=".titre"] { field-sizing: content; min-height: 2.4rem; }
+
+/* ---------- Graphiques interactifs ---------- */
+.sim { margin-bottom: 1.25rem; } .sim-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.6rem; align-items: center; }
+.sim label { display: block; font-weight: 600; } .sim output { color: var(--ink-2); font-family: var(--f-mono); font-size: .85rem; white-space: nowrap; margin-left: .3rem; }
+.sim input[type=range] { width: 100%; margin: .8rem 0; accent-color: var(--red); cursor: pointer; }
+.sim-b { display: flex; flex-wrap: wrap; gap: .45rem; } .sim-b button[aria-pressed=true] { background: #1E2642; border-color: #1E2642; color: #fff; }
+.sim-k { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 1.1rem 0; } .sim-k dt { color: var(--muted); font-size: .82rem; } .sim-k dd { margin: .15rem 0 0; }
+.sim-k dd b { font-family: var(--f-display); font-size: 1.7rem; } .sim-k dd small { font-family: var(--f-mono); color: var(--ink-2); white-space: nowrap; }
+.sim-bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: var(--steel-soft); } .sim-bar i { transition: width .35s ease; }
+#sim-a { min-height: 2.8em; margin: .7rem 0 0; } #sim-a .link { text-align: left; }
+.mat-src { display: block; max-width: 22rem; margin-bottom: .8rem; }
+.g-bar.mv { cursor: grab; user-select: none; } .g-bar.mv:hover { filter: brightness(1.12); } .g-bar.mv:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.g-bar.mv.drag { cursor: grabbing; overflow: visible; z-index: 3; box-shadow: 0 6px 16px rgba(0,0,0,.35); } .g-bar.mv.drag span { inset: auto; left: 50%; top: -2px; transform: translateX(-50%); padding: 3px 9px; border-radius: 6px; background: #1E2642; color: #fff; white-space: nowrap; }
+.g-bar.mv em { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; border-right: 3px solid currentColor; opacity: .45; }
+tr.flash td { background: var(--blue-soft); transition: background .3s; }
+@media (max-width: 1000px) { .sim-g { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .sim-bar i { transition: none; } }
+@media print { .no-print, .sim input, .sim-b { display: none !important; } }
+.g-bar.mv.drag em { display: none; }
+#sim-l { margin-top: .6rem; }

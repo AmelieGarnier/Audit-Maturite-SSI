@@ -88,6 +88,23 @@
     };
   }
 
+  /** Projection du plan : effet cumulé des actions restantes, de la plus critique à la moins critique. Ne modifie pas l'audit. */
+  function projection(audit) {
+    var rows = retenus(audit).map(function (it) { return { it: it, c: compute(it) }; }).filter(function (r) { return r.c.evalue && r.c.risqueActuel !== null; });
+    var file = rows.filter(function (r) { return isLevel(r.it.cible) && r.c.niveauCourant < r.it.cible; })
+      .sort(function (x, y) { return (y.c.criticite - x.c.criticite) || (y.c.risqueActuel - x.c.risqueActuel) || x.it.id.localeCompare(y.it.id); });
+    var n = rows.length, risk = 0, mat = 0, cl = { Critique: 0, 'Élevé': 0, Moyen: 0, Faible: 0 };
+    rows.forEach(function (r) { risk += r.c.risqueActuel; mat += r.c.niveauCourant; cl[niveauRisque(r.c.risqueActuel)]++; });
+    var pas = function (r) { return { id: r ? r.it.id : null, priorite: r ? r.c.priorite : null, risque: n ? risk / n : null, maturite: n ? mat / n : null, classes: Object.assign({}, cl) }; };
+    var out = [pas(null)];
+    file.forEach(function (r) {
+      var ap = Math.min(r.c.risqueActuel, r.c.risqueApres === null ? r.c.risqueActuel : r.c.risqueApres);
+      risk += ap - r.c.risqueActuel; mat += r.it.cible - r.c.niveauCourant; cl[niveauRisque(r.c.risqueActuel)]--; cl[niveauRisque(ap)]++;
+      out.push(pas(r));
+    });
+    return out;
+  }
+
   function retenus(audit) {
     var refs = (audit.meta && audit.meta.referentiels) || {};
     return (audit.items || []).filter(function (it) { return it.retenue !== false && refs[it.src] !== false; });
@@ -249,7 +266,7 @@
   var Calc = {
     POIDS: POIDS, GRAVITES: GRAVITES, DELAIS: DELAIS, COBIT: COBIT, SOURCES: SOURCES, PREUVE_OK: PREUVE_OK,
     isLevel: isLevel, poids: poids, vraisemblance: vraisemblance, ecart: ecart, priorite: priorite,
-    niveauRisque: niveauRisque, risque: risque, estRealisee: estRealisee, lierSuivi: lierSuivi, compute: compute, retenus: retenus,
+    niveauRisque: niveauRisque, risque: risque, projection: projection, estRealisee: estRealisee, lierSuivi: lierSuivi, compute: compute, retenus: retenus,
     summary: summary, kpiAuto: kpiAuto, kpiAtteinte: kpiAtteinte, addMonths: addMonths, round: round, mean: mean
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Calc;

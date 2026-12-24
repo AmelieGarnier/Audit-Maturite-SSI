@@ -50,6 +50,7 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 | **Matrice d'audit** | Fiche par point de contrôle, avec l'essentiel d'abord (niveau, constat, action, responsable, échéance), le reste dans des rubriques à ouvrir, et un bouton « Mesure suivante ». Elle couvre : question, attendus, retenue (Oui / Allégée / Non) et justification, constat, causes, conséquences, points forts, couverture documentaire, preuves, fiabilité, règle écrite, niveau et cible COBIT, gravité, DICT, 8 méthodes de vérification, action corrective et suivi |
 | **Calculs automatiques** | Écart, criticité, priorité P1 à P3, risque initial, résiduel actuel et résiduel prévisionnel (gravité × vraisemblance) |
 | **Tableau de bord** | Synthèse rédigée de l'audit, maturité par domaine sur l'échelle COBIT, priorités des écarts, évolution du risque, cartographie gravité × vraisemblance, critères DICT, méthodes de vérification, dix écarts les plus critiques. Chaque élément ouvre la matrice filtrée |
+| **Graphiques interactifs** | Simulateur du plan d'action (curseur : effet des actions les plus critiques sur le risque et la maturité), maturité en liste, radar ou barres, chantiers à déplacer directement dans le diagramme de Gantt, évolution des KPI par période |
 | **Analyse de risques** | Registre de scénarios ISO 27005 reliés aux mesures, 15 scénarios types, cartographies du risque actuel et résiduel, acceptation par le propriétaire du risque |
 | **ISO 27001** | Exigences du système de management, déclaration d'applicabilité, reprise des niveaux ANSSI et CIS |
 | **NIS 2** | Première orientation (secteur, taille), profil essentiel ou important, objectifs de sécurité, rappel des délais de notification |
@@ -67,6 +68,8 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 | ![Plan d'action et diagramme de Gantt](docs/captures/plan-action.png) | ![Registre des preuves](docs/captures/preuves.png) |
 
 ![Priorités, évolution du risque et cartographie](docs/captures/tableau-de-bord-risques.png)
+
+![Simulateur du plan d'action : effet des actions sur le risque et la maturité](docs/captures/simulateur.png)
 
 ## ISO 27001 et ISO 27005
 
@@ -335,7 +338,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 node tests/calc.test.js
 ```
 
-Les 31 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
+Les 32 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
 
 - les **88 points de contrôle** sont identiques (écart, criticité, priorité, risque initial, actuel et prévisionnel) ;
 - les **indicateurs de la synthèse** sont identiques : niveaux par domaine, par thème et par logiciel, priorités, évolution du risque, DICT et méthodes de vérification.
