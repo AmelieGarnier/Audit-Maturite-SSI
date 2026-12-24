@@ -39,6 +39,19 @@
     return 'Faible';
   }
   function risque(g, n) { var v = vraisemblance(n), p = poids(g); return v === null || !p ? null : p * v; }
+  /** Garde statut, avancement et réalisation d'accord entre eux. `source` : le champ que l'utilisateur vient de changer. */
+  function lierSuivi(o, source, jour, estMesure) {
+    var champ = estMesure ? 'statutAction' : 'statut', av = Math.max(0, Math.min(100, +o.avancement || 0));
+    if (source === 'realise') o[champ] = o.actionRealisee ? 'Fait' : 'En cours';
+    if (source === 'avancement') o[champ] = av === 100 ? 'Fait' : av > 0 ? 'En cours' : 'À faire';
+    else if (o[champ] === 'Fait') av = 100;
+    else if (o[champ] === 'À faire') av = 0;
+    else if (o[champ] === 'En cours' && (av === 0 || av === 100)) av = 50;
+    o.avancement = av;
+    if (estMesure) o.actionRealisee = o[champ] === 'Fait';
+    if (o[champ] !== 'Fait') o.dateRealisation = ''; else if (!o.dateRealisation) o.dateRealisation = jour || '';
+    return o;
+  }
   function estRealisee(it) { return it.actionRealisee === true || it.statutAction === 'Réalisé'; }
 
   /** Calcule les champs dérivés d'un point de contrôle. */
@@ -236,7 +249,7 @@
   var Calc = {
     POIDS: POIDS, GRAVITES: GRAVITES, DELAIS: DELAIS, COBIT: COBIT, SOURCES: SOURCES, PREUVE_OK: PREUVE_OK,
     isLevel: isLevel, poids: poids, vraisemblance: vraisemblance, ecart: ecart, priorite: priorite,
-    niveauRisque: niveauRisque, risque: risque, estRealisee: estRealisee, compute: compute, retenus: retenus,
+    niveauRisque: niveauRisque, risque: risque, estRealisee: estRealisee, lierSuivi: lierSuivi, compute: compute, retenus: retenus,
     summary: summary, kpiAuto: kpiAuto, kpiAtteinte: kpiAtteinte, addMonths: addMonths, round: round, mean: mean
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Calc;

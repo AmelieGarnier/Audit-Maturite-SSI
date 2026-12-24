@@ -261,6 +261,18 @@ t('listes de propositions : ni doublon, ni séparateur dans un choix multiple', 
   });
 });
 
+t('suivi : statut, avancement et réalisation restent d\'accord', () => {
+  const L = C.lierSuivi, c = { statut: 'Fait', avancement: 0 };
+  L(c, 'statut', '2026-12-24'); assert.deepStrictEqual([c.avancement, c.dateRealisation], [100, '2026-12-24']);
+  c.avancement = 40; L(c, 'avancement'); assert.deepStrictEqual([c.statut, c.dateRealisation], ['En cours', '']);
+  c.avancement = 0; L(c, 'avancement'); assert.strictEqual(c.statut, 'À faire');
+  c.statut = 'En cours'; L(c, 'statut'); assert.strictEqual(c.avancement, 50);
+  c.avancement = 30; L(c, 'statut'); assert.strictEqual(c.avancement, 30);
+  const m = { statutAction: 'À faire', actionRealisee: true, avancement: 0 };
+  L(m, 'realise', '2026-12-24', true); assert.deepStrictEqual([m.statutAction, m.avancement, m.actionRealisee], ['Fait', 100, true]);
+  m.avancement = 25; L(m, 'avancement', '', true); assert.deepStrictEqual([m.statutAction, m.actionRealisee], ['En cours', false]);
+});
+
 t('pages : tous les fichiers portent le même numéro de version', () => {
   const v = new Set();
   ['index.html', 'questionnaire.html', 'mentions-legales.html', 'login.php'].forEach((f) => {

@@ -861,3 +861,9 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { background-colo
 .drawer-body h3 { margin-top: 1.2rem; }
 @media print { .guide, .guide-off { display: none !important; } }
 @media (max-width: 600px) { .guide li:not(.cur) span { display: none; } }
+
+/* Chantier terminé dans le diagramme */
+.g-bar.fait i, .lg-bar.fait { background: #1F7A4D; } .g-bar.fait span { color: #fff; }
+@media print { .lg-bar.fait { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.g-bar.fait { background: #1F7A4D; }
+.table textarea[data-bind$=".titre"] { field-sizing: content; min-height: 2.4rem; }

@@ -161,11 +161,13 @@
     if (!a.meta.nis2 || typeof a.meta.nis2 !== 'object') a.meta.nis2 = {};
     if (!a.kpis.length) a.kpis = clone(CAT.KPIS);
     ISO.normalizeRisks(a); EB.normalize(a);
+    a.chantiers.forEach(function (c) { if (c.statut === 'Fait' && +c.avancement !== 100) C.lierSuivi(c, 'statut', ''); });
     a.items.forEach(function (it) {
       it.methodes = it.methodes || []; it.preuves = it.preuves || []; it.dict = it.dict || {};
       if (it.statutAction === 'Réalisé') { it.statutAction = 'Fait'; it.actionRealisee = true; }
       if (it.actionRealisee === undefined) it.actionRealisee = false;
       if (it.avancement === undefined) it.avancement = 0;
+      if (it.statutAction === 'Fait' && !it.actionRealisee) C.lierSuivi(it, 'statut', '', true);
     });
     return a;
   }
@@ -326,6 +328,7 @@
     var cache = !libre && (!v || connu);
     el.hidden = cache;
     sel.hidden = !cache && !p.multi && !!el.closest('td') && !!v;
+    sel.title = connu ? v : '';
     sel.classList.toggle('need', el.classList.contains('need'));
   }
   function assisterTout(ctx) { $$('textarea[data-bind],textarea[data-ibind],input[data-bind],input[data-ibind],[data-sug]', ctx).forEach(function (el) { if (!el.type || /^(text|textarea)$/.test(el.type)) assister(el); }); }
@@ -985,7 +988,7 @@
         a.chantiers.filter(function (c) { return c.type !== 'recurrent' && isoDate(c.debut) && isoDate(c.fin); }).map(function (c) {
           var x = pos(c.debut), w = Math.max(1, pos(c.fin) - x);
           return '<div class="g-row"><div class="g-label"><b>' + esc(c.titre) + '</b><small>' + (count[c.id] || 0) + ' points de contrôle' + (c.responsable ? ', ' + esc(c.responsable) : '') + '</small></div><div class="g-track">' + now +
-            '<div class="g-bar" style="left:' + x + '%;width:' + w + '%" title="' + esc('Du ' + fmtDate(c.debut) + ' au ' + fmtDate(c.fin) + ', avancement ' + (c.avancement || 0) + ' %') + '"><i style="width:' + Math.max(0, Math.min(100, +c.avancement || 0)) + '%"></i><span>' + (c.avancement || 0) + ' %</span></div></div></div>';
+            '<div class="g-bar' + (c.statut === 'Fait' ? ' fait' : '') + '" style="left:' + x + '%;width:' + w + '%" title="' + esc('Du ' + fmtDate(c.debut) + ' au ' + fmtDate(c.fin) + ', avancement ' + (c.avancement || 0) + ' %') + '"><i style="width:' + Math.max(0, Math.min(100, +c.avancement || 0)) + '%"></i><span>' + (c.statut === 'Fait' ? 'Fait' : (c.avancement || 0) + ' %') + '</span></div></div></div>';
         }).join('') +
         a.chantiers.filter(function (c) { return c.type === 'recurrent'; }).map(function (c) {
           var marks = (c.mois && c.mois.length) ? c.mois.map(function (d) { return '<span class="g-dot" style="left:' + (pos(d) + monthW / 2) + '%" title="' + esc(fmtDate(d)) + '">●</span>'; }).join('')
@@ -994,14 +997,14 @@
         }).join('') +
         a.jalons.filter(function (j) { return isoDate(j.date); }).map(function (j) {
           return '<div class="g-row"><div class="g-label"><b>◆ ' + esc(j.titre) + '</b><small>Jalon du ' + esc(fmtDate(j.date)) + (j.chantiers ? ', ' + esc(j.chantiers.toLowerCase()) : '') + '</small></div><div class="g-track">' + now + '<span class="g-milestone" style="left:clamp(13px,' + pos(j.date) + '%,calc(100% - 13px))" title="' + esc(j.criteres || j.titre) + '">◆</span></div></div>';
-        }).join('') + '</div><p class="legend"><span class="lg-bar"></span> Chantier <span class="lg-dot">●</span> Activité récurrente <span class="lg-ms">◆</span> Jalon <span class="lg-now"></span> Aujourd\'hui</p>';
+        }).join('') + '</div><p class="legend"><span class="lg-bar"></span> Chantier <span class="lg-bar fait"></span> Terminé <span class="lg-dot">●</span> Activité récurrente <span class="lg-ms">◆</span> Jalon <span class="lg-now"></span> Aujourd\'hui</p>';
     }
     main.innerHTML = head('Plan d\'action', 'Chantiers, plan de déploiement, jalons et actions correctives triées par criticité.') + scopeBar() +
       '<div class="card"><h2>Plan de déploiement</h2>' + gantt + '</div>' +
       '<div class="card"><div class="card-head"><h2>Chantiers et activités récurrentes</h2><div class="row-actions"><button class="btn sm" data-act="add-chantier">Ajouter un chantier</button><button class="btn sm ghost" data-act="add-recurrent">Ajouter une activité récurrente</button></div></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>N°</th><th>Chantier</th><th>Responsable</th><th>Début</th><th>Fin</th><th>Avancement (%)</th><th>Statut</th><th></th></tr></thead><tbody>' +
       (a.chantiers.length ? a.chantiers.map(function (c, i) {
-        return '<tr><td class="mono">' + esc(c.id) + '</td><td><input class="full" data-bind="chantiers.' + i + '.titre" value="' + esc(c.titre) + '"><small class="muted block">' + (c.type === 'recurrent' ? 'Activité récurrente' : (count[c.id] || 0) + ' points de contrôle' + (c.cout ? ', coût ' + esc(c.cout).toLowerCase() : '')) + '</small></td>' +
+        return '<tr><td class="mono">' + esc(c.id) + '</td><td><textarea class="full" rows="2" data-bind="chantiers.' + i + '.titre">' + esc(c.titre) + '</textarea><small class="muted block">' + (c.type === 'recurrent' ? 'Activité récurrente' : (count[c.id] || 0) + ' points de contrôle' + (c.cout ? ', coût ' + esc(c.cout).toLowerCase() : '')) + '</small></td>' +
           '<td><input data-bind="chantiers.' + i + '.responsable" value="' + esc(c.responsable) + '"></td>' +
           '<td><input type="date" data-bind="chantiers.' + i + '.debut" value="' + esc(c.debut) + '"></td><td><input type="date" data-bind="chantiers.' + i + '.fin" value="' + esc(c.fin) + '"></td>' +
           '<td><input type="number" min="0" max="100" step="5" data-bind="chantiers.' + i + '.avancement" data-num value="' + esc(c.avancement) + '" class="num"></td>' +
@@ -1011,7 +1014,7 @@
       '<div class="card"><div class="card-head"><h2>Jalons et critères de passage</h2><button class="btn sm" data-act="add-jalon">Ajouter un jalon</button></div>' +
       '<div class="table-wrap"><table class="table"><thead><tr><th>Jalon</th><th>Intitulé</th><th>Date</th><th>Chantiers</th><th>Critères de passage (preuves attendues)</th><th></th></tr></thead><tbody>' +
       (a.jalons.length ? a.jalons.map(function (j, i) {
-        return '<tr><td class="mono">' + esc(j.id) + '</td><td><input class="full" data-bind="jalons.' + i + '.titre" value="' + esc(j.titre) + '"></td><td><input type="date" data-bind="jalons.' + i + '.date" value="' + esc(j.date) + '"></td>' +
+        return '<tr><td class="mono">' + esc(j.id) + '</td><td><textarea class="full" rows="2" data-bind="jalons.' + i + '.titre">' + esc(j.titre) + '</textarea></td><td><input type="date" data-bind="jalons.' + i + '.date" value="' + esc(j.date) + '"></td>' +
           '<td><input data-bind="jalons.' + i + '.chantiers" value="' + esc(j.chantiers) + '"></td><td><textarea class="full" rows="2" data-bind="jalons.' + i + '.criteres">' + esc(j.criteres) + '</textarea></td>' +
           '<td><button class="icon-btn" data-act="del-row" data-list="jalons" data-i="' + i + '" aria-label="Supprimer">✕</button></td></tr>';
       }).join('') : '<tr><td colspan="6" class="muted center">Aucun jalon.</td></tr>') + '</tbody></table></div></div>' +
@@ -1426,6 +1429,12 @@
     if (!state.audit) return;
     if (el.dataset.bind) {
       setPath(state.audit, el.dataset.bind, bindValue(el)); markDirty();
+      var mc = /^chantiers\.(\d+)\.(statut|avancement)$/.exec(el.dataset.bind);
+      if (mc && e.type === 'change') {
+        var ch = C.lierSuivi(state.audit.chantiers[+mc[1]], mc[2], today());
+        var ouv = state.audit.items.filter(function (x) { return x.chantier === ch.id && x.retenue !== false && !C.estRealisee(x); }).length;
+        if (ch.statut === 'Fait' && ouv) toast(ch.id + ' est terminé. ' + (ouv > 1 ? ouv + ' mesures liées restent' : '1 mesure liée reste') + ' à confirmer dans leur fiche.');
+      }
       if (el.dataset.bind === 'meta.nis2.type') ISO.applyProfile(state.audit);
       if (el.dataset.bind === 'meta.organisation' || el.dataset.bind === 'meta.dateAudit') updateChrome();
       if (e.type === 'change' && el.dataset.rerender !== undefined) render();
@@ -1466,7 +1475,6 @@
       }
     } else if (el.dataset.ibindCheck) {
       setPath(it, el.dataset.ibindCheck, el.checked);
-      if (el.dataset.ibindCheck === 'actionRealisee' && el.checked) { if (it.statutAction !== 'Fait') { it.statutAction = 'Fait'; var sa = $('[data-ibind="statutAction"]', box); if (sa) sa.value = 'Fait'; } if (!it.dateRealisation) { it.dateRealisation = today(); var dr = $('[data-ibind="dateRealisation"]', box); if (dr) dr.value = it.dateRealisation; } }
     } else if (el.dataset.retenue !== undefined) {
       if (e.type !== 'change') return;
       it.retenue = el.value !== 'Non'; it.allegee = el.value === 'Allégée';
@@ -1477,6 +1485,15 @@
       if (el.checked && i < 0) list.push(el.value); if (!el.checked && i >= 0) list.splice(i, 1);
     } else return;
     if (el.dataset.ibind === 'motifInclusion' || el.dataset.ibind === 'justification') el.classList.toggle('need', it.src === 'ISO' && !it.obligatoire && !ISO.motif(state.audit, it).trim());
+    var lien = { statutAction: 'statut', avancement: 'avancement' }[el.dataset.ibind] || (el.dataset.ibindCheck === 'actionRealisee' ? 'realise' : '');
+    if (lien && e.type === 'change') {
+      C.lierSuivi(it, lien, today(), true); markDirty(); openDrawer(it.id);
+      if (it.actionRealisee && !C.isLevel(it.niveauApres)) {
+        var ds = $('#drawer details[data-s="suivi"]'); if (ds) ds.open = true;
+        toast('Indiquez le niveau atteint (rubrique « Suivi de l\'action ») pour recalculer le risque.');
+      }
+      return;
+    }
     renderCalcBox(it); markDirty();
   }
   document.addEventListener('input', function (e) { if (e.target.matches('input:not([type=checkbox]),textarea')) onInput(e); });

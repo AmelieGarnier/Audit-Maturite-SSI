@@ -53,7 +53,7 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 | **Analyse de risques** | Registre de scénarios ISO 27005 reliés aux mesures, 15 scénarios types, cartographies du risque actuel et résiduel, acceptation par le propriétaire du risque |
 | **ISO 27001** | Exigences du système de management, déclaration d'applicabilité, reprise des niveaux ANSSI et CIS |
 | **NIS 2** | Première orientation (secteur, taille), profil essentiel ou important, objectifs de sécurité, rappel des délais de notification |
-| **Plan d'action** | Chantiers reliés aux mesures (actions clés, responsable, échéance, coût, indicateur de réussite), activités récurrentes, jalons et critères de passage, diagramme de Gantt |
+| **Plan d'action** | Chantiers reliés aux mesures (actions clés, responsable, échéance, coût, indicateur de réussite), activités récurrentes, jalons et critères de passage, diagramme de Gantt. Statut et avancement restent liés : un chantier « Fait » passe à 100 % |
 | **Preuves** | Registre PR-xx : type, source, date, statut de collecte, ce que la preuve établit, points de contrôle qui la citent |
 | **KPI** | Indicateurs manuels avec historique des mesures, et indicateurs calculés à partir de la matrice |
 | **Exports** | Classeur Excel au format de la matrice d'origine, JSON, impression et PDF |
@@ -335,7 +335,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 node tests/calc.test.js
 ```
 
-Les 30 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
+Les 31 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
 
 - les **88 points de contrôle** sont identiques (écart, criticité, priorité, risque initial, actuel et prévisionnel) ;
 - les **indicateurs de la synthèse** sont identiques : niveaux par domaine, par thème et par logiciel, priorités, évolution du risque, DICT et méthodes de vérification.
