@@ -232,6 +232,27 @@ t('catalogue générique : aucune référence au cas d\'étude', () => {
   assert.ok(!/Global ?Green|EBP|Chargé du SI/i.test(JSON.stringify([CAT.ANSSI, CAT.CIS, CAT.ISO, CAT.NIS2])));
 });
 
+const EB = globalThis.SSIEBIOS = require(path.join(root, 'assets', 'js', 'ebios.js'));
+t('EBIOS RM : pertinence, niveau de menace et zones', () => {
+  assert.deepStrictEqual([[3, 3, 3], [2, 2, 2], [1, 1, 1]].map((x) => EB.pertinence({ motivation: x[0], ressources: x[1], activite: x[2] })), ['Élevée', 'Moyenne', 'Faible']);
+  const z = (dependance, penetration, maturite, confiance) => EB.zone({ dependance, penetration, maturite, confiance });
+  assert.deepStrictEqual([z(4, 4, 2, 3), z(3, 3, 3, 3), z(2, 1, 2, 2), z(1, 1, 4, 4), z(4, 4, 2, null)], ['Danger', 'Contrôle', 'Veille', 'Hors périmètre', null]);
+});
+t('EBIOS RM : contenu type, gravité des événements redoutés, retour à l\'ISO 27005 sans perte', () => {
+  const a = copie(); a.meta.methodeRisque = 'ebios'; EB.normalize(a);
+  assert.strictEqual(EB.depart(a, ISO, globalThis.SSI_SCENARIOS), 8); assert.strictEqual(EB.depart(a, ISO, globalThis.SSI_SCENARIOS), 0);
+  assert.deepStrictEqual(EB.avancement(a), [false, true, true, true, false]); a.ebios.cadre.objet = 'Site de Lyon'; assert.strictEqual(EB.avancement(a)[0], true);
+  const r = a.risques[0]; r.gravite = null; r.er = ['ER-03']; assert.strictEqual(ISO.computeRisk(a, r).gravite, 3); r.er.push('ER-01'); assert.strictEqual(ISO.computeRisk(a, r).gravite, 4);
+  EB.remove(a, 'evenements', 'ER-01'); assert.strictEqual(ISO.computeRisk(a, r).gravite, 3);
+  a.meta.methodeRisque = 'iso27005'; assert.strictEqual(ISO.computeRisk(a, r).gravite, null); r.gravite = 2; assert.strictEqual(ISO.computeRisk(a, r).gravite, 2);
+  assert.strictEqual(a.risques.length, 8); assert.strictEqual(a.ebios.couples.length, 5);
+});
+t('EBIOS RM : données importées invalides écartées', () => {
+  const a = { meta: { methodeRisque: 'x' }, risques: [{ id: 'R-01', sr: '<b>', er: 'x', mode: 3 }], ebios: { valeurs: [{ id: '"><img>' }, { id: 'VM-01', nom: 5 }], evenements: [{ id: 'ER-01', gravite: 9 }], parties: 'x' } };
+  EB.normalize(a); assert.strictEqual(a.meta.methodeRisque, 'iso27005');
+  assert.deepStrictEqual([a.ebios.valeurs.length, a.ebios.valeurs[0].nom, a.ebios.evenements[0].gravite, a.ebios.parties, a.risques[0].sr, a.risques[0].er], [1, '', null, [], '', []]);
+});
+
 t('pages : tous les fichiers portent le même numéro de version', () => {
   const v = new Set();
   ['index.html', 'questionnaire.html', 'mentions-legales.html', 'login.php'].forEach((f) => {

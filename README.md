@@ -1,4 +1,4 @@
-# SSI Audit : maturité ANSSI, CIS, ISO 27001, NIS 2 et risques ISO 27005
+# SSI Audit : maturité ANSSI, CIS, ISO 27001, NIS 2, risques ISO 27005 ou EBIOS RM
 
 **Outil web d'audit de maturité de la sécurité des systèmes d'information, pour les TPE et les PME.**
 
@@ -19,7 +19,7 @@ Il contient le catalogue des mesures, les questions d'audit, les règles de calc
 - un questionnaire en ligne en langage courant, qui génère l'audit automatiquement ;
 - un tableau de bord interactif ;
 - le suivi du plan d'action et des indicateurs ;
-- le référentiel ISO 27001 et l'analyse de risques ISO 27005 ;
+- le référentiel ISO 27001 et l'analyse de risques, au choix ISO 27005 ou EBIOS RM ;
 - la préparation à NIS 2 ;
 - l'export Excel au format de la matrice d'origine.
 
@@ -34,6 +34,7 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 | **ISO/IEC 27001:2022** (optionnel) | 25 exigences des articles 4 à 10 et 93 mesures de l'annexe A, avec déclaration d'applicabilité |
 | **NIS 2** (optionnel) | 5 obligations de la directive (UE) 2022/2555 et 20 objectifs du référentiel ReCyF de l'ANSSI (version de travail 2.5) |
 | **ISO/IEC 27005:2022** | Démarche d'analyse de risques : scénarios, traitement, risque résiduel, acceptation |
+| **EBIOS Risk Manager** (au choix) | Méthode de l'ANSSI, guide v1.5 : cinq ateliers, du cadrage au traitement |
 | **Échelle de capacité COBIT 2019** | Niveaux 0 (Incomplet) à 5 (Optimisé) : niveau actuel constaté et cible à 12 mois |
 | **Contrôles spécifiques** | Mesures ajoutées par l'auditeur, par exemple pour les logiciels métier (EBP, CRM, Excel, messagerie… dans la démo) |
 
@@ -96,7 +97,23 @@ Le référentiel s'active à la création de l'audit, dans *Organisation* ou dan
 
 > Les 15 scénarios de la démonstration sont des scénarios types ajoutés par l'outil : ils ne font pas partie de la matrice Global Green d'origine.
 
-**ISO 27005 ou EBIOS RM ?** L'ISO 27005 est un cadre international qui laisse le choix de la méthode. EBIOS Risk Manager est la méthode de l'ANSSI, en cinq ateliers, conforme à ce cadre. L'outil suit la démarche ISO 27005 par scénarios ; il ne réalise pas une étude EBIOS RM.
+### EBIOS RM : l'autre méthode au choix
+
+L'ISO 27005 est un cadre international qui laisse le choix de la méthode. EBIOS Risk Manager est la méthode de l'ANSSI, conforme à ce cadre. Un bouton permet de passer de l'une à l'autre **sans rien perdre** : le registre des risques est commun.
+
+![Ateliers EBIOS RM](docs/captures/ebios-rm.png)
+
+| Atelier | Dans l'outil |
+|---|---|
+| 1. Cadrage et socle | Cadre de l'étude, valeurs métier, biens supports, événements redoutés. Le socle vient de l'audit |
+| 2. Sources de risque | Couples source et objectif visé, pertinence calculée, couples retenus |
+| 3. Scénarios stratégiques | Niveau de menace de l'écosystème, chemins d'attaque, gravité issue des événements redoutés |
+| 4. Scénarios opérationnels | Mode opératoire (connaître, rentrer, trouver, exploiter) et vraisemblance |
+| 5. Traitement | Registre commun : option, risque résiduel, acceptation |
+
+Un contenu type pour TPE et PME remplit les ateliers en un clic. L'addition qui donne la pertinence d'un couple est une règle propre à l'outil ; la vraisemblance peut être déduite de la maturité des mesures ou fixée par l'auditeur.
+
+> EBIOS est une marque déposée du Secrétariat général de la défense et de la sécurité nationale. **Cet outil n'a pas le label EBIOS Risk Manager de l'ANSSI.**
 
 ### NIS 2
 
@@ -166,7 +183,7 @@ Les règles sont celles de l'onglet « Méthode » de la matrice d'origine.
 
 ## Export Excel
 
-**Exporter Excel** produit un classeur au format de la matrice d'origine. Il contient 11 onglets, auxquels s'ajoutent *Audit ISO 27001*, *Déclaration d'applicabilité*, *Audit NIS 2* et *Analyse de risques* quand ils sont utilisés : Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit logiciels, Registre des preuves, Éléments non retenus, Synthèse, Plan d'action, Plan de déploiement (Gantt) et Indicateurs.
+**Exporter Excel** produit un classeur au format de la matrice d'origine. Il contient 11 onglets, auxquels s'ajoutent *Audit ISO 27001*, *Déclaration d'applicabilité*, *Audit NIS 2*, *Ateliers EBIOS RM* et *Analyse de risques* quand ils sont utilisés : Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit logiciels, Registre des preuves, Éléments non retenus, Synthèse, Plan d'action, Plan de déploiement (Gantt) et Indicateurs.
 
 - **Calculs :** dans les onglets d'audit, l'écart, la criticité, la priorité et les risques sont de **vraies formules Excel**. Le classeur se recalcule si on le modifie.
 - **Saisie :** les cellules à remplir sont en jaune pâle, avec des listes déroulantes (retenue, fiabilité, règle écrite, niveaux, gravité, statut).
@@ -284,6 +301,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 ├── assets/
 │   ├── js/calc.js             Moteur de calcul (testable sous Node)
 │   ├── js/iso.js              ISO 27001, ISO 27005 et NIS 2 : reprise, orientation, déclaration d'applicabilité, risques (testable sous Node)
+│   ├── js/ebios.js            Ateliers EBIOS RM : pertinence, menace, avancement, contenu type
 │   ├── js/app.js              Interface, vues, graphiques
 │   ├── js/export-xlsx.js      Export Excel au format de la matrice d'audit
 │   ├── js/xlsx-lite.js        Générateur .xlsx autonome (styles, formules, listes)
@@ -314,7 +332,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 node tests/calc.test.js
 ```
 
-Les 26 tests vérifient les règles de calcul, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
+Les 29 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
 
 - les **88 points de contrôle** sont identiques (écart, criticité, priorité, risque initial, actuel et prévisionnel) ;
 - les **indicateurs de la synthèse** sont identiques : niveaux par domaine, par thème et par logiciel, priorités, évolution du risque, DICT et méthodes de vérification.

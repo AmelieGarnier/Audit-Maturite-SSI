@@ -159,7 +159,9 @@
     var next = ev.map(function (it, i) { return Math.max(now[i], C.isLevel(it.cible) ? it.cible : now[i]); });
     var mNow = ev.length ? C.mean(now) : null, mNext = ev.length ? C.mean(next) : null;
     var vAuto = mNow === null ? null : C.vraisemblance(Math.floor(mNow));
-    var g = is4(r.gravite) ? r.gravite : null, v = is4(r.vraisemblance) ? r.vraisemblance : vAuto;
+    // En EBIOS RM, une gravité non saisie vient des événements redoutés liés (atelier 1).
+    var ER = root.SSIEBIOS, gAuto = ER && ER.actif(a) && a.ebios && a.ebios.evenements ? ER.graviteER(a, r) : null;
+    var g = is4(r.gravite) ? r.gravite : gAuto, v = is4(r.vraisemblance) ? r.vraisemblance : vAuto;
     var score = g === null || v === null ? null : g * v;
     var opt = r.option || '';
     // Seule l'option « Réduire » fait progresser les mesures ; un risque partagé se cote à la main.
@@ -176,7 +178,7 @@
     else if (opt === 'Conserver') decision = accepte ? 'Accepté' : 'Acceptable';
     else decision = 'En traitement';
     return {
-      gravite: g, vraisemblance: v, vraisemblanceAuto: vAuto, auto: !is4(r.vraisemblance), score: score, niveau: C.niveauRisque(score),
+      gravite: g, graviteAuto: gAuto, vraisemblance: v, vraisemblanceAuto: vAuto, auto: !is4(r.vraisemblance), score: score, niveau: C.niveauRisque(score),
       graviteResiduelle: evite ? null : gr, vraisemblanceResiduelle: evite ? null : vr, residuel: res, niveauResiduel: C.niveauRisque(res),
       maturite: mNow, mesures: all.length, evaluees: ev.length, auDessus: score !== null && score > s, decision: decision
     };

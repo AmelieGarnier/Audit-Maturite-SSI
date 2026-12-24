@@ -2,7 +2,7 @@
  * Aucune gestion d'événement en ligne (CSP script-src 'self') : délégation via data-act. */
 (function () {
   'use strict';
-  var C = window.SSICalc, CAT = window.SSI_CATALOG, Q = window.SSIQ, S = window.SSIStore, ISO = window.SSIISO;
+  var C = window.SSICalc, CAT = window.SSI_CATALOG, Q = window.SSIQ, S = window.SSIStore, ISO = window.SSIISO, EB = window.SSIEBIOS;
   var main = document.getElementById('main');
   var state = { audit: null, view: 'audits', filters: {}, charts: [], drawerId: null, riskId: null, scope: 'tous', isoTab: 'clauses', saveTimer: null, campaign: null };
 
@@ -148,7 +148,7 @@
       meta: Object.assign({ organisation: '', secteur: '', effectif: '', dateAudit: today(), auditeur: '', classification: 'Diffusion restreinte', contexte: '', perimetre: '', referentiels: { ANSSI: true, CIS: true, SPEC: true }, demo: false, agregation: 'mediane' }, meta),
       items: items, preuves: [], chantiers: [], jalons: [], kpis: clone(CAT.KPIS), releves: [],
       historique: [{ date: today(), version: '1.0', auteur: meta.auditeur || '', commentaire: 'Création de l\'audit' }],
-      questionnaires: [], risques: []
+      questionnaires: [], risques: [], ebios: {}
     };
   }
   function normalize(a) {
@@ -158,7 +158,7 @@
     ISO.OPT.forEach(function (k) { a.meta.referentiels[k] = a.meta.referentiels[k] === true; });
     if (!a.meta.nis2 || typeof a.meta.nis2 !== 'object') a.meta.nis2 = {};
     if (!a.kpis.length) a.kpis = clone(CAT.KPIS);
-    ISO.normalizeRisks(a);
+    ISO.normalizeRisks(a); EB.normalize(a);
     a.items.forEach(function (it) {
       it.methodes = it.methodes || []; it.preuves = it.preuves || []; it.dict = it.dict || {};
       if (it.statutAction === 'Réalisé') { it.statutAction = 'Fait'; it.actionRealisee = true; }
@@ -195,12 +195,13 @@
   }
 
   /** Démonstration : matrice Global Green d'origine, complétée par les scénarios de risque types (absents de la matrice). */
-  var DEMO_VERSION = String(window.SSI_DEMO && window.SSI_DEMO.meta.demoVersion || '') + '+iso2';
+  var DEMO_VERSION = String(window.SSI_DEMO && window.SSI_DEMO.meta.demoVersion || '') + '+iso3';
   function freshDemo() {
     var d = normalize(clone(window.SSI_DEMO));
     d.meta.demoVersion = DEMO_VERSION;
     window.SSI_SCENARIOS.forEach(function (m) { var r = ISO.newRisk(d, m); r.proprietaire = 'Direction'; r.option = 'Réduire'; d.risques.push(r); });
     d.meta.nis2 = { secteur: 'annexe2', taille: 'petite' };
+    EB.normalize(d); EB.depart(d, ISO, window.SSI_SCENARIOS);
     return d;
   }
   function openAudit(id) {
@@ -303,7 +304,7 @@
       [{ label: 'Annuler', cls: 'ghost' }, { label: 'Créer', cls: 'primary', onClick: function () {
         var f = $('#f-new'), org = f.organisation.value.trim();
         if (!org) { f.organisation.focus(); toast('Indiquez le nom de l\'organisation.', 'err'); return false; }
-        var a = createAudit({ organisation: org, dateAudit: f.dateAudit.value || today(), auditeur: f.auditeur.value.trim(), referentiels: { ANSSI: f.ANSSI.checked, CIS: f.CIS.checked, SPEC: true, ISO: false, NIS2: false } });
+        var a = normalize(createAudit({ organisation: org, dateAudit: f.dateAudit.value || today(), auditeur: f.auditeur.value.trim(), referentiels: { ANSSI: f.ANSSI.checked, CIS: f.CIS.checked, SPEC: true, ISO: false, NIS2: false } }));
         ISO.OPT.forEach(function (k) { if (f[k].checked) ISO.activate(a, CAT, k); });
         state.audit = a; S.prefs.set('current', a.id);
         save().then(function () { toast('Audit créé.'); go('organisation'); });
@@ -633,6 +634,77 @@
     state.drawerId = null; state.riskId = null; render();
   }
 
+  // ---------- Analyse de risques : ateliers EBIOS RM ----------
+  var ATELIERS = ['Cadrage et socle', 'Sources de risque', 'Scénarios stratégiques', 'Scénarios opérationnels', 'Traitement'];
+  var ZONE_CLS = { 'Danger': 'b-r-critique', 'Contrôle': 'b-r-eleve', 'Veille': 'b-r-faible', 'Hors périmètre': 'b-muted' };
+  var PERT_CLS = { 'Élevée': 'b-r-critique', 'Moyenne': 'b-r-eleve', 'Faible': 'b-r-faible' };
+  function methodeBar(a) {
+    return '<div class="scope-bar"><div class="seg" role="group" aria-label="Méthode d\'analyse">' + [['iso27005', 'ISO 27005'], ['ebios', 'EBIOS RM']].map(function (x) {
+      return '<button data-act="methode" data-m="' + x[0] + '" aria-pressed="' + (a.meta.methodeRisque === x[0]) + '">' + x[1] + '</button>';
+    }).join('') + '</div><span class="muted small">' + (EB.actif(a) ? 'Méthode de l\'ANSSI en cinq ateliers, centrée sur les attaques intentionnelles. Le registre des risques est commun aux deux méthodes.' : 'Démarche rapide par scénarios. Vous pouvez changer de méthode sans rien perdre.') + '</span></div>';
+  }
+  function ebTable(a, l, cols, label) {
+    var list = a.ebios[l];
+    return '<div class="table-wrap"><table class="table eb"><thead><tr><th>N°</th>' + cols.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' + (list.length ? list.map(function (x, i) {
+      return '<tr><td class="ref">' + esc(x.id) + '</td>' + cols.map(function (c) {
+        var p = 'ebios.' + l + '.' + i + '.' + c[0], v = x[c[0]], al = ' aria-label="' + esc(c[1] + ' ' + x.id) + '"';
+        if (typeof c[2] === 'function') return '<td>' + c[2](x) + '</td>';
+        if (Array.isArray(c[2])) return '<td><select data-bind="' + p + '"' + (c[3] ? ' data-num' : '') + ' data-rerender' + al + '>' + opts([['', '—']].concat(c[2]), v === null || v === undefined ? '' : String(v)) + '</select></td>';
+        if (c[2] === 'check') return '<td><input type="checkbox" data-bind-check="' + p + '" data-rerender' + al + (v ? ' checked' : '') + '></td>';
+        return '<td><textarea class="full" rows="2" data-bind="' + p + '"' + al + '>' + esc(v) + '</textarea></td>';
+      }).join('') + '<td><button class="icon-btn" data-act="eb-del" data-l="' + l + '" data-id="' + esc(x.id) + '" aria-label="Supprimer ' + esc(x.id) + '">✕</button></td></tr>';
+    }).join('') : '<tr><td colspan="' + (cols.length + 2) + '" class="muted">Aucun élément.</td></tr>') + '</tbody></table></div><p><button class="btn sm" data-act="eb-add" data-l="' + l + '">' + esc(label) + '</button></p>';
+  }
+  function n14(t) { return [1, 2, 3, 4].map(function (n) { return [String(n), n + (t ? ' : ' + t[n - 1] : '')]; }); }
+  function viewEbios() {
+    var a = state.audit, e = a.ebios, at = state.atelier || 1, done = EB.avancement(a), body = '';
+    var vms = e.valeurs.map(function (v) { return [v.id, v.id + ' ' + (v.nom || 'sans nom')]; });
+    var nom = function (l, id, k) { var x = EB.find(a, l, id); return x ? x[k] || id : ''; };
+    var plus = [['1', '1 : faible'], ['2', '2 : moyenne'], ['3', '3 : forte']];
+    if (at === 1) {
+      var s = C.summary(a), socle = C.SOURCES.filter(function (k) { return s.parSource[k]; });
+      body = '<section class="grid2"><div class="card form"><h2>Cadre de l\'étude</h2>' + [['objet', 'Objet et périmètre de l\'étude'], ['participants', 'Participants aux ateliers'], ['periode', 'Période et date de révision'], ['hypotheses', 'Hypothèses et limites']].map(function (k) { return tarea('ebios.cadre.' + k[0], k[1], 2, e.cadre[k[0]], 'data-bind'); }).join('') + '</div>' +
+        '<div class="card"><h2>Socle de sécurité</h2><p>Le socle vient directement de l\'audit : référentiels suivis, niveau atteint et écarts.</p><table class="table"><thead><tr><th>Référentiel</th><th>Points</th><th>À la cible</th><th>Écarts</th></tr></thead><tbody>' + socle.map(function (k) {
+          var x = s.parSource[k]; return '<tr class="clickable" data-act="eb-socle" data-src="' + k + '" tabindex="0"><td>' + esc(SRC_TITLE[k]) + '</td><td>' + x.retenus + '</td><td>' + x.OK + '</td><td>' + (x.P1 + x.P2 + x.P3) + '</td></tr>';
+        }).join('') + '</tbody></table><p class="muted small">Les risques accidentels et les attaques courantes sont d\'abord traités par ce socle.</p></div></section>' +
+        '<div class="card"><h2>Valeurs métier</h2><p class="muted">Ce que l\'organisation doit protéger : activités et informations.</p>' + ebTable(a, 'valeurs', [['nom', 'Valeur métier'], ['nature', 'Nature', [['Processus', 'Processus'], ['Information', 'Information']]], ['responsable', 'Responsable']], 'Ajouter une valeur métier') + '</div>' +
+        '<div class="card"><h2>Biens supports</h2><p class="muted">Ce sur quoi elles reposent : matériels, logiciels, personnes, locaux.</p>' + ebTable(a, 'biens', [['nom', 'Bien support'], ['valeur', 'Valeur métier', vms], ['responsable', 'Responsable']], 'Ajouter un bien support') + '</div>' +
+        '<div class="card"><h2>Événements redoutés</h2>' + ebTable(a, 'evenements', [['titre', 'Événement redouté'], ['valeur', 'Valeur métier', vms], ['impacts', 'Impacts'], ['gravite', 'Gravité', n14(['Mineure', 'Significative', 'Grave', 'Critique']), 1]], 'Ajouter un événement redouté') + '</div>';
+    } else if (at === 2) {
+      body = '<div class="card"><h2>Couples source de risque et objectif visé</h2><p class="muted">Qui pourrait nous attaquer, et pour obtenir quoi ? Retenez les plus pertinents, en général de 3 à 6.</p>' +
+        ebTable(a, 'couples', [['source', 'Source de risque'], ['objectif', 'Objectif visé'], ['motivation', 'Motivation', plus, 1], ['ressources', 'Ressources', plus, 1], ['activite', 'Activité', plus, 1], ['pertinence', 'Pertinence', function (x) { var p = EB.pertinence(x); return badge(p, PERT_CLS[p]); }], ['retenu', 'Retenu', 'check']], 'Ajouter un couple') + '</div>';
+    } else if (at === 3) {
+      body = '<div class="card"><h2>Écosystème</h2><p class="muted">Niveau de menace = (dépendance × pénétration) ÷ (maturité cyber × confiance). Une partie prenante en zone de danger est critique.</p>' +
+        ebTable(a, 'parties', [['nom', 'Partie prenante'], ['categorie', 'Catégorie', [['Client', 'Client'], ['Partenaire', 'Partenaire'], ['Prestataire', 'Prestataire'], ['Interne', 'Interne']]], ['dependance', 'Dépendance', n14(), 1], ['penetration', 'Pénétration', n14(), 1], ['maturite', 'Maturité', n14(), 1], ['confiance', 'Confiance', n14(), 1],
+          ['menace', 'Menace', function (x) { var m = EB.menace(x), z = EB.zone(x); return m === null ? badge('') : '<b>' + fmt(m, 2) + '</b> ' + badge(z, ZONE_CLS[z]); }], ['mesures', 'Mesures sur l\'écosystème']], 'Ajouter une partie prenante') + '</div>' + ebScen(a, false);
+    } else if (at === 4) body = ebScen(a, true);
+    var bar = '<nav class="ateliers" aria-label="Ateliers">' + ATELIERS.map(function (t, i) {
+      return '<button data-act="atelier" data-n="' + (i + 1) + '"' + (at === i + 1 ? ' class="active" aria-current="step"' : '') + '><b>' + (i + 1) + '</b><span>' + t + '<small>' + (done[i] ? 'complet' : 'à compléter') + '</small></span></button>';
+    }).join('') + '</nav>' + (EB.vide(a) ? '<div class="card note"><p><b>Par où commencer ?</b> Partez d\'un contenu type pour une TPE ou une PME, relié aux scénarios types, puis adaptez-le.</p><p><button class="btn primary" data-act="eb-depart">Remplir avec un contenu type</button></p></div>'
+      : a.meta.demo ? '<p class="note card">Contenu type ajouté par l\'outil pour la démonstration : il ne vient pas du travail d\'origine sur Global Green.</p>' : '');
+    return { bar: bar, body: body, nom: nom };
+  }
+  function ebScen(a, op) {
+    var l = EB.intentionnels(a), nm = function (li, id, k) { var x = EB.find(a, li, id); return x ? x[k] || id : id; };
+    var sans = a.ebios.couples.filter(function (c) { return c.retenu && !l.some(function (r) { return r.sr === c.id; }); });
+    return '<div class="card"><div class="card-head"><h2>' + (op ? 'Scénarios opérationnels' : 'Scénarios stratégiques') + '</h2><button class="more" data-act="eb-scen">Ajouter un scénario</button></div>' +
+      '<p class="muted">' + (op ? 'Le mode opératoire de l\'attaquant, étape par étape, et sa vraisemblance.' : 'Le chemin d\'attaque, du point de vue de l\'attaquant, jusqu\'à l\'événement redouté.') + ' Ouvrez une ligne pour la compléter.</p>' +
+      (!op && sans.length ? '<p class="note card">Couples retenus sans scénario : ' + esc(sans.map(function (c) { return c.id + ' ' + c.source; }).join(', ')) + '.</p>' : '') +
+      '<div class="table-wrap"><table class="table"><thead><tr><th>N°</th><th>Scénario</th>' + (op ? EB.PHASES.map(function (p) { return '<th title="' + esc(p[2]) + '">' + p[1] + '</th>'; }).join('') + '<th>Vraisemblance</th>' : '<th>Source et objectif</th><th>Chemin d\'attaque</th><th>Événements redoutés</th><th>Gravité</th>') + '</tr></thead><tbody>' + (l.length ? l.map(function (r) {
+        var k = ISO.computeRisk(a, r), c = EB.find(a, 'couples', r.sr);
+        return '<tr class="clickable" data-act="open-risk" data-id="' + esc(r.id) + '" tabindex="0"><td class="ref">' + esc(r.id) + '</td><td><b>' + esc(r.titre || 'Sans titre') + '</b></td>' + (op ? EB.PHASES.map(function (p) { return '<td><small>' + (r.mode[p[0]] ? esc(r.mode[p[0]]) : '<span class="muted">à décrire</span>') + '</small></td>'; }).join('') + '<td>' + (k.vraisemblance ? '<b>V' + k.vraisemblance + '</b> <small class="muted">' + esc(VRAIS_EB[k.vraisemblance - 1]) + '</small>' : '—') + '</td>'
+          : '<td><small>' + esc(c ? c.source + ' : ' + c.objectif : '—') + '</small></td><td><small>' + esc(r.chemin || 'à décrire') + (r.pp.length ? '<br><span class="muted">via ' + esc(r.pp.map(function (x) { return nm('parties', x, 'nom'); }).join(', ')) + '</span>' : '') + '</small></td><td><small>' + (r.er.length ? esc(r.er.map(function (x) { return nm('evenements', x, 'titre'); }).join(' ; ')) : '<span class="muted">à choisir</span>') + '</small></td><td>' + (k.gravite ? '<b>G' + k.gravite + '</b>' : '—') + '</td>') + '</tr>';
+      }).join('') : '<tr><td colspan="8" class="muted">Aucun scénario relié à une source de risque.</td></tr>') + '</tbody></table></div></div>';
+  }
+  var VRAIS_EB = ['peu vraisemblable', 'vraisemblable', 'très vraisemblable', 'quasi certain'];
+  function ebFields(a, r, p) {
+    if (!EB.actif(a)) return '';
+    var box = function (l, k, key, leg) { return '<fieldset><legend>' + leg + '</legend>' + (a.ebios[l].length ? a.ebios[l].map(function (x) { return '<label class="check"><input type="checkbox" data-eblink="' + k + '" value="' + esc(x.id) + '"' + (r[k].indexOf(x.id) >= 0 ? ' checked' : '') + '> ' + esc(x.id + ' ' + x[key]) + '</label>'; }).join('') : '<span class="muted">Aucun élément dans l\'atelier.</span>') + '</fieldset>'; };
+    return '<h3>EBIOS RM : ateliers 3 et 4</h3><label>Source de risque et objectif visé<select data-bind="' + p + 'sr">' + opts([['', '— aucun : risque accidentel']].concat(a.ebios.couples.map(function (c) { return [c.id, c.id + ' ' + c.source + ' : ' + c.objectif]; })), r.sr) + '</select></label>' +
+      box('evenements', 'er', 'titre', 'Événements redoutés') + box('parties', 'pp', 'nom', 'Parties prenantes sur le chemin') + tarea(p + 'chemin', 'Chemin d\'attaque', 2, r.chemin, 'data-bind') +
+      EB.PHASES.map(function (x) { return tarea(p + 'mode.' + x[0], x[1] + ' (' + x[2] + ')', 2, r.mode[x[0]], 'data-bind'); }).join('');
+  }
+
   // ---------- Vue : analyse de risques (ISO 27005) ----------
   var GRAV_N = [['1', '1 : Faible'], ['2', '2 : Moyen'], ['3', '3 : Élevé'], ['4', '4 : Critique']];
   var VRAIS_N = [['1', '1 : Peu probable'], ['2', '2 : Possible'], ['3', '3 : Probable'], ['4', '4 : Très probable']];
@@ -652,11 +724,12 @@
     return h + '</tbody></table>';
   }
   function viewRisques() {
-    var a = state.audit, s = ISO.riskSummary(a);
-    var html = head('Analyse de risques', 'Démarche ISO 27005:2022 : identifier, coter, évaluer, traiter puis faire accepter le risque résiduel.',
-      '<button class="btn primary" data-act="add-scenarios">Ajouter des scénarios types</button><button class="btn" data-act="add-risk">Nouveau risque</button>');
+    var a = state.audit, s = ISO.riskSummary(a), eb = EB.actif(a) ? viewEbios() : null;
+    var html = head('Analyse de risques', eb ? 'Étude en cinq ateliers, d\'après la méthode EBIOS Risk Manager.' : 'Démarche ISO 27005:2022 : identifier, coter, évaluer, traiter puis faire accepter le risque résiduel.',
+      '<button class="btn primary" data-act="add-scenarios">Ajouter des scénarios types</button><button class="btn" data-act="add-risk">Nouveau risque</button>') + methodeBar(a) + (eb ? eb.bar : '');
+    if (eb && (state.atelier || 1) < 5) { main.innerHTML = html + eb.body; return; }
     var criteres = '<div class="card form"><h2>Critères</h2><div class="cols2"><label>Risque acceptable sans traitement<select data-bind="meta.seuilRisque" data-num data-rerender>' + opts(ISO.SEUILS.map(function (x) { return [String(x[0]), x[1]]; }), String(s.seuil)) + '</select></label>' +
-      '<div class="info"><b>Cotation</b><p>Score = gravité × vraisemblance, de 1 à 16. La vraisemblance est déduite du niveau de maturité des mesures liées ; vous pouvez la fixer vous-même.</p><p>Démarche ISO 27005 par scénarios : ce n\'est pas une étude EBIOS RM en cinq ateliers.</p></div></div></div>';
+      '<div class="info"><b>Cotation</b><p>Score = gravité × vraisemblance, de 1 à 16. La vraisemblance est déduite du niveau de maturité des mesures liées ; vous pouvez la fixer vous-même.</p>' + (eb ? '<p>Les risques accidentels, sans source de risque, restent au registre à côté des scénarios d\'attaque.</p>' : '') + '</div></div></div>';
     if (!a.risques.length) {
       main.innerHTML = html + '<div class="card empty"><h2>Aucun risque enregistré</h2><p>Partez des <b>scénarios types</b> (rançongiciel, fraude au virement, vol d\'ordinateur…), déjà reliés aux mesures de l\'audit, puis adaptez-les.</p></div>' + criteres;
       return;
@@ -686,9 +759,9 @@
     d.innerHTML = '<div class="drawer-head"><div><span class="ref">' + esc(r.id) + '</span><h2>' + esc(r.titre || 'Nouveau risque') + '</h2></div><button class="icon-btn" data-act="close-drawer" aria-label="Fermer la fiche">✕</button></div>' +
       '<div class="drawer-body form"><div id="risk-box" class="calc-box"></div>' +
       '<h3>Identification</h3>' + ta('titre', 'Scénario de risque', 2) + ta('actifs', 'Informations et biens concernés') + ta('source', 'Source du risque') +
-      ta('vulnerabilites', 'Vulnérabilités') + ta('consequences', 'Conséquences') + ti('proprietaire', 'Propriétaire du risque') +
+      ta('vulnerabilites', 'Vulnérabilités') + ta('consequences', 'Conséquences') + ti('proprietaire', 'Propriétaire du risque') + ebFields(a, r, p) +
       '<fieldset class="inline"><legend>Critères touchés (DICT)</legend>' + ['D', 'I', 'C', 'T'].map(function (k) { return '<label class="check"><input type="checkbox" data-bind-check="' + p + 'dict.' + k + '"' + (r.dict[k] ? ' checked' : '') + '> ' + k + '</label>'; }).join('') + '</fieldset>' +
-      '<h3>Analyse</h3><div class="cols2">' + sel('gravite', 'Gravité', GRAV_N, '— à coter') + sel('vraisemblance', 'Vraisemblance', VRAIS_N, 'Automatique (mesures liées)') + '</div>' +
+      '<h3>Analyse</h3><div class="cols2">' + sel('gravite', 'Gravité', GRAV_N, EB.actif(a) ? 'Automatique (événements redoutés)' : '— à coter') + sel('vraisemblance', 'Vraisemblance', VRAIS_N, 'Automatique (mesures liées)') + '</div>' +
       '<h3>Traitement</h3><label>Option de traitement<select data-bind="' + p + 'option">' + opts([['', '— à décider'], ['Réduire', 'Réduire : renforcer les mesures liées'], ['Partager', 'Partager : assurance, contrat'], ['Éviter', 'Éviter : arrêter l\'activité à risque'], ['Conserver', 'Conserver : accepter en connaissance de cause']], r.option) + '</select></label>' +
       ta('justification', 'Justification et précisions') +
       '<fieldset><legend>Mesures liées</legend>' + C.SOURCES.map(function (src) {
@@ -708,7 +781,7 @@
   function renderRiskBox() {
     var r = risk(state.riskId), el = $('#risk-box'); if (!r || !el) return;
     var k = ISO.computeRisk(state.audit, r);
-    el.innerHTML = '<div><span>Vraisemblance</span><b>' + fmt(k.vraisemblance) + (k.auto && k.vraisemblance !== null ? ' <small>auto</small>' : '') + '</b></div><div><span>Maturité liée</span><b>' + fmt(k.maturite) + '</b></div>' +
+    el.innerHTML = (EB.actif(state.audit) ? '<div><span>Gravité</span><b>' + fmt(k.gravite) + '</b></div>' : '') + '<div><span>Vraisemblance</span><b>' + fmt(k.vraisemblance) + (k.auto && k.vraisemblance !== null ? ' <small>auto</small>' : '') + '</b></div><div><span>Maturité liée</span><b>' + fmt(k.maturite) + '</b></div>' +
       '<div><span>Risque actuel</span><b>' + riskBadge(k.score) + '</b></div><div><span>Résiduel</span><b>' + riskBadge(k.residuel) + '</b></div><div><span>Décision</span><b>' + decisionBadge(k.decision) + '</b></div>';
   }
 
@@ -1026,7 +1099,18 @@
     },
     'iso-tab': function (el) { state.isoTab = el.dataset.t; var y = window.scrollY; render(); window.scrollTo(0, y); },
     'open-risk': function (el) { openRisk(el.dataset.id); },
-    'add-risk': function () { var a = state.audit, r = ISO.newRisk(a); a.risques.push(r); markDirty(); render(); openRisk(r.id); },
+    'methode': function (el) { state.audit.meta.methodeRisque = el.dataset.m === 'ebios' ? 'ebios' : 'iso27005'; markDirty(); render(); },
+    'atelier': function (el) { state.atelier = +el.dataset.n; render(); },
+    'eb-depart': function () { var n = EB.depart(state.audit, ISO, window.SSI_SCENARIOS); markDirty(); render(); toast('Ateliers remplis, ' + n + ' scénarios d\'attaque reliés. À adapter à votre organisation.'); },
+    'eb-add': function (el) { EB.add(state.audit, el.dataset.l); markDirty(); render(); var x = $$('[data-bind^="ebios.' + el.dataset.l + '."]'), i = state.audit.ebios[el.dataset.l].length - 1; x = x.filter(function (y) { return y.dataset.bind.indexOf('.' + el.dataset.l + '.' + i + '.') > 0; }); if (x[0]) x[0].focus(); },
+    'eb-del': function (el) { if (!confirm('Supprimer ' + el.dataset.id + ' et les liens qui le citent ?')) return; EB.remove(state.audit, el.dataset.l, el.dataset.id); markDirty(); render(); },
+    'eb-socle': function (el) { go('matrice', { src: el.dataset.src }); },
+    'eb-scen': function () {
+      var a = state.audit, c = a.ebios.couples.filter(function (x) { return x.retenu; })[0] || a.ebios.couples[0];
+      if (!c) { state.atelier = 2; render(); return toast('Ajoutez d\'abord une source de risque.'); }
+      var r = ISO.newRisk(a); r.sr = c.id; a.risques.push(r); EB.normalize(a); markDirty(); render(); openRisk(r.id);
+    },
+    'add-risk': function () { var a = state.audit, r = ISO.newRisk(a); a.risques.push(r); EB.normalize(a); markDirty(); render(); openRisk(r.id); },
     'del-risk': function () {
       if (!confirm('Supprimer ce risque ?')) return;
       state.audit.risques = state.audit.risques.filter(function (r) { return r.id !== state.riskId; }); markDirty(); closeDrawer();
@@ -1038,6 +1122,7 @@
         [{ label: 'Annuler', cls: 'ghost' }, { label: 'Ajouter', cls: 'primary', onClick: function () {
           var ids = $$('#f-scen input:checked').map(function (x) { return x.value; });
           left.filter(function (m) { return ids.indexOf(m.modele) >= 0; }).forEach(function (m) { a.risques.push(ISO.newRisk(a, m)); });
+          EB.normalize(a);
           if (ids.length) markDirty(); render(); toast(ids.length + ' risques ajoutés.');
         } }]);
     },
@@ -1251,7 +1336,13 @@
     if (el.dataset.bindCheck) {
       setPath(state.audit, el.dataset.bindCheck, el.checked); markDirty();
       ISO.OPT.forEach(function (k) { if (el.dataset.bindCheck === 'meta.referentiels.' + k && el.checked) { ISO.activate(state.audit, CAT, k); toast('Référentiel ajouté à l\'audit.'); } });
+      if (el.dataset.rerender !== undefined) render();
       return;
+    }
+    if (el.dataset.eblink) {
+      var re = risk(state.riskId), lk = el.dataset.eblink === 'pp' ? 'pp' : 'er'; if (!re) return;
+      re[lk] = re[lk].filter(function (x) { return x !== el.value; }); if (el.checked) re[lk].push(el.value);
+      markDirty(); renderRiskBox(); return;
     }
     if (el.dataset.rlink !== undefined) {
       var rr = risk(state.riskId); if (!rr) return;

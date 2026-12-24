@@ -43,7 +43,7 @@
   function niveauF(s) { return 'IF(' + s + '="","",IF(' + s + '>=12,"Critique",IF(' + s + '>=8,"Élevé",IF(' + s + '>=4,"Moyen","Faible"))))'; }
 
   function build(audit, C, CAT) {
-    var ISO = root.SSIISO, meta = audit.meta || {}, L = CAT.LISTES, isoOn = ISO.isoActive(audit), nisOn = ISO.active(audit, 'NIS2');
+    var ISO = root.SSIISO, EB = root.SSIEBIOS, ebOn = EB.actif(audit) && !!audit.ebios, meta = audit.meta || {}, L = CAT.LISTES, isoOn = ISO.isoActive(audit), nisOn = ISO.active(audit, 'NIS2');
     // La synthèse garde le périmètre de la matrice d'origine ; l'ISO 27001 a ses propres tableaux.
     var s = C.summary(ISO.scoped(audit, ISO.hasOther(audit) ? 'hyg' : 'tous')), sIso = isoOn ? C.summary(ISO.scoped(audit, 'iso')) : null, sNis = nisOn ? C.summary(ISO.scoped(audit, 'nis2')) : null;
     var items = (audit.items || []).filter(function (it) { return ISO.OPT.indexOf(it.src) < 0 || ISO.active(audit, it.src); }), refs = meta.referentiels || {};
@@ -57,7 +57,7 @@
     var P = [];
     P.push({ h: 30, cells: [c(meta.organisation + ' : Matrice d\'audit de maturité SSI', ST.title)] });
     P.push([c('Audit de maturité de la sécurité du système d\'information', ST.subtitle)]);
-    P.push([c('Référentiels : guide d\'hygiène informatique de l\'ANSSI · guide CIS Telework and Small Office Network Security (v8.1)' + (isoOn ? ' · ISO/IEC 27001:2022' : '') + (nisOn ? ' · NIS 2' : '') + (risques.length ? ' · analyse de risques ISO/IEC 27005:2022' : '') + ' · échelle de capacité COBIT 2019', ST.subtitle)]);
+    P.push([c('Référentiels : guide d\'hygiène informatique de l\'ANSSI · guide CIS Telework and Small Office Network Security (v8.1)' + (isoOn ? ' · ISO/IEC 27001:2022' : '') + (nisOn ? ' · NIS 2' : '') + (ebOn ? ' · analyse de risques en cinq ateliers, d\'après EBIOS Risk Manager' : risques.length ? ' · analyse de risques ISO/IEC 27005:2022' : '') + ' · échelle de capacité COBIT 2019', ST.subtitle)]);
     P.push([]);
     P.push([c('Identification du document', ST.section)]);
     [['Référence', meta.reference || (meta.organisation + '_Audit_Maturité_SSI')], ['Version', meta.versionDoc || ''], ['Date de l\'audit', fmtDate(meta.dateAudit)],
@@ -77,6 +77,7 @@
       isoOn ? ['Audit ISO 27001', '25 exigences des articles 4 à 10 et 93 mesures de l\'annexe A.'] : null,
       isoOn ? ['Déclaration d\'applicabilité', 'Mesures de l\'annexe A : applicabilité, justification et état de mise en œuvre.'] : null,
       nisOn ? ['Audit NIS 2', '5 obligations de la directive (UE) 2022/2555 et 20 objectifs du référentiel ReCyF (version de travail 2.5).'] : null,
+      ebOn ? ['Ateliers EBIOS RM', 'Cadrage, sources de risque, écosystème, scénarios stratégiques et opérationnels.'] : null,
       risques.length ? ['Analyse de risques', risques.length + ' scénarios : cotation, traitement, risque résiduel et acceptation.'] : null,
       ['Registre des preuves', (audit.preuves || []).length + ' preuves, référencées dans chaque ligne d\'audit.'],
       ['Éléments non retenus', 'Mesures non retenues ou allégées : justification, mesure compensatoire, risque résiduel accepté.'],
@@ -286,12 +287,35 @@
       });
     }
 
+    // ---------- Ateliers 1 à 4, d'après EBIOS RM ----------
+    if (ebOn) {
+      var e = audit.ebios, W = [], nm = function (l, id, k) { var x = EB.find(audit, l, id); return x ? id + ' ' + (x[k] || '') : ''; };
+      var bloc = function (titre, heads, rows) {
+        W.push([]); W.push([c(titre, ST.section)]); W.push({ h: 30, cells: heads.map(function (h) { return c(h, ST.head); }) });
+        rows.forEach(function (r) { W.push({ h: 45, cells: r.map(function (v, i) { return c(v, i === 0 ? ST.ref : typeof v === 'number' ? ST.center : ST.cell); }) }); });
+        if (!rows.length) W.push([c('Aucun élément.', ST.note)]);
+      };
+      W.push({ h: 26, cells: [c('Ateliers 1 à 4 : ' + meta.organisation, ST.title)] });
+      W.push([c('D\'après la méthode EBIOS Risk Manager de l\'ANSSI (guide v1.5). Outil non labellisé. Le traitement (atelier 5) est dans l\'onglet « Analyse de risques ».', ST.subtitle)]);
+      W.push([]); W.push([c('Atelier 1 : cadre de l\'étude', ST.section)]);
+      [['Objet', 'objet'], ['Participants', 'participants'], ['Période', 'periode'], ['Hypothèses', 'hypotheses']].forEach(function (k) { W.push([c(k[0], ST.label), c(e.cadre[k[1]])]); });
+      bloc('Atelier 1 : valeurs métier', ['N°', 'Valeur métier', 'Nature', 'Responsable'], e.valeurs.map(function (x) { return [x.id, x.nom, x.nature, x.responsable]; }));
+      bloc('Atelier 1 : biens supports', ['N°', 'Bien support', 'Valeur métier', 'Responsable'], e.biens.map(function (x) { return [x.id, x.nom, nm('valeurs', x.valeur, 'nom'), x.responsable]; }));
+      bloc('Atelier 1 : événements redoutés', ['N°', 'Événement redouté', 'Valeur métier', 'Impacts', 'Gravité (1 à 4)'], e.evenements.map(function (x) { return [x.id, x.titre, nm('valeurs', x.valeur, 'nom'), x.impacts, x.gravite]; }));
+      bloc('Atelier 2 : sources de risque et objectifs visés', ['N°', 'Source de risque', 'Objectif visé', 'Motivation', 'Ressources', 'Activité', 'Pertinence', 'Retenu'], e.couples.map(function (x) { return [x.id, x.source, x.objectif, x.motivation, x.ressources, x.activite, EB.pertinence(x) || '', x.retenu ? 'Oui' : 'Non']; }));
+      bloc('Atelier 3 : écosystème', ['N°', 'Partie prenante', 'Catégorie', 'Dépendance', 'Pénétration', 'Maturité', 'Confiance', 'Niveau de menace', 'Zone', 'Mesures'], e.parties.map(function (x) { var m = EB.menace(x); return [x.id, x.nom, x.categorie, x.dependance, x.penetration, x.maturite, x.confiance, m === null ? null : Math.round(m * 100) / 100, EB.zone(x) || '', x.mesures]; }));
+      var sc = EB.intentionnels(audit);
+      bloc('Atelier 3 : scénarios stratégiques', ['N°', 'Scénario', 'Source et objectif', 'Chemin d\'attaque', 'Gravité (1 à 4)', 'Événements redoutés', 'Parties prenantes'], sc.map(function (x) { var q = EB.find(audit, 'couples', x.sr); return [x.id, x.titre, q ? q.source + ' : ' + q.objectif : '', x.chemin, ISO.computeRisk(audit, x).gravite, x.er.map(function (i) { return nm('evenements', i, 'titre'); }).join(' ; '), x.pp.map(function (i) { return nm('parties', i, 'nom'); }).join(' ; ')]; }));
+      bloc('Atelier 4 : scénarios opérationnels', ['N°', 'Connaître', 'Rentrer', 'Trouver', 'Vraisemblance (1 à 4)', 'Exploiter'], sc.map(function (x) { return [x.id, x.mode.connaitre, x.mode.rentrer, x.mode.trouver, ISO.computeRisk(audit, x).vraisemblance, x.mode.exploiter]; }));
+      sheets.push({ name: 'Ateliers EBIOS RM', cols: [13, 38, 38, 34, 14, 30, 24, 14, 14, 34], merges: ['A1:H1', 'A2:H2'], rows: W });
+    }
+
     // ---------- Analyse de risques (ISO 27005) ----------
     if (risques.length) {
       var AR = [], idx = {};
       items.forEach(function (it) { idx[it.id] = it; });
       AR.push({ h: 26, cells: [c('Analyse de risques : ' + meta.organisation, ST.title)] });
-      AR.push([c('Démarche ISO/IEC 27005:2022 · score = gravité × vraisemblance (1 à 16) · risque acceptable jusqu\'à un score de ' + ISO.seuil(audit) + ' · fond jaune pâle = saisie', ST.subtitle)]);
+      AR.push([c((ebOn ? 'Atelier 5 : traitement du risque' : 'Démarche ISO/IEC 27005:2022') + ' · score = gravité × vraisemblance (1 à 16) · risque acceptable jusqu\'à un score de ' + ISO.seuil(audit) + ' · fond jaune pâle = saisie', ST.subtitle)]);
       AR.push([]);
       AR.push({ h: 48, cells: ['N°', 'Scénario de risque', 'Informations et biens concernés', 'Source du risque', 'Vulnérabilités', 'Conséquences', 'D', 'I', 'C', 'T', 'Propriétaire',
         'Gravité (1 à 4)', 'Vraisemblance (1 à 4)', 'Score actuel', 'Niveau actuel', 'Option de traitement', 'Justification et précisions', 'Mesures liées',

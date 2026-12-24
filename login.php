@@ -51,7 +51,7 @@ $csrf = csrf_token();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connexion · SSI Audit</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/css/style.css?v=1.2.3">
+  <link rel="stylesheet" href="assets/css/style.css?v=1.3.0">
 </head>
 <body class="login-page">
   <main class="login card">

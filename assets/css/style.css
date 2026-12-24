@@ -828,3 +828,16 @@ input:not([type=checkbox]):not([type=radio]), select, textarea { background-colo
 .g-milestone { font-size: 1.5rem; line-height: 1; text-shadow: 0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 3px var(--surface); z-index: 2; }
 .lg-ms { font-size: 1.15rem; }
 @media (prefers-color-scheme: dark) { .g-milestone, .lg-ms { color: #FF8A8E; } }
+
+/* ---------- Ateliers EBIOS RM ---------- */
+.ateliers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1.25rem; }
+.ateliers button { display: flex; align-items: center; gap: .7rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ateliers button:hover { border-color: var(--line-strong); }
+.ateliers button > b { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--steel-soft); font-family: var(--f-mono); }
+.ateliers button span { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; } .ateliers small { display: block; margin-top: .15rem; font-weight: 500; font-size: .76rem; color: var(--muted); }
+.ateliers .active { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); } .ateliers .active > b { background: #1E2642; color: #fff; }
+.main > .card + .card, .main > .grid2 + .card { margin-top: 1.25rem; }
+.eb select { min-width: 7.5rem; max-width: 15rem; } .eb td { vertical-align: top; }
+@media (max-width: 1250px) { .ateliers { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } }
+.eb select[data-num] { min-width: 4.4rem; }
+.eb td textarea.full { min-width: 9.5rem; }
