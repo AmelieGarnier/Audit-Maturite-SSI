@@ -42,10 +42,12 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 
 | Module | Contenu |
 |---|---|
+| **Guide** | Cinq étapes affichées en haut de page (organisation, évaluation, risques, plan d'action, restitution), avec un bouton vers la prochaine chose à faire. Il peut être masqué |
+| **Saisie assistée** | Listes de propositions à la place des champs vides, adaptées à l'audit ouvert (échéances calculées, responsables déjà cités, preuves attendues). Le choix « Autre » permet toujours d'écrire son propre texte |
 | **Audits** | Plusieurs organisations, création depuis le catalogue, duplication, import et export JSON |
 | **Organisation** | Référence, version, destinataires, classification, contexte, implantation, périmètre, acteurs, enjeux, documents de référence, points forts, historique des versions |
 | **Questionnaire** | Questionnaire standard par lien fixe ou questionnaire personnalisé. Chaque personne (direction, informatique, salariés) répond en langage courant ; les réponses sont agrégées et **génèrent l'audit** |
-| **Matrice d'audit** | Fiche complète par point de contrôle : question, attendus, retenue (Oui / Allégée / Non) et justification, constat, causes, conséquences, points forts, couverture documentaire, preuves, fiabilité, règle écrite, niveau et cible COBIT, gravité, DICT, 8 méthodes de vérification, action corrective et suivi |
+| **Matrice d'audit** | Fiche par point de contrôle, avec l'essentiel d'abord (niveau, constat, action, responsable, échéance), le reste dans des rubriques à ouvrir, et un bouton « Mesure suivante ». Elle couvre : question, attendus, retenue (Oui / Allégée / Non) et justification, constat, causes, conséquences, points forts, couverture documentaire, preuves, fiabilité, règle écrite, niveau et cible COBIT, gravité, DICT, 8 méthodes de vérification, action corrective et suivi |
 | **Calculs automatiques** | Écart, criticité, priorité P1 à P3, risque initial, résiduel actuel et résiduel prévisionnel (gravité × vraisemblance) |
 | **Tableau de bord** | Synthèse rédigée de l'audit, maturité par domaine sur l'échelle COBIT, priorités des écarts, évolution du risque, cartographie gravité × vraisemblance, critères DICT, méthodes de vérification, dix écarts les plus critiques. Chaque élément ouvre la matrice filtrée |
 | **Analyse de risques** | Registre de scénarios ISO 27005 reliés aux mesures, 15 scénarios types, cartographies du risque actuel et résiduel, acceptation par le propriétaire du risque |
@@ -315,6 +317,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 │   ├── data/scenarios.js      15 scénarios de risque types
 │   ├── data/catalog.js        Listes de valeurs, KPI par défaut
 │   ├── data/questions.js      Questions en langage courant et échelle de réponse
+│   ├── data/suggestions.js    Propositions des listes de saisie
 │   ├── data/demo-globalgreen.js  Démonstration : audit Global Green (matrice v1.3)
 │   ├── css/style.css          Styles (thèmes clair et sombre, ordinateur et téléphone)
 │   ├── fonts/                 Polices Fraunces, Hanken Grotesk et JetBrains Mono auto-hébergées (licence SIL OFL)
@@ -332,7 +335,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 node tests/calc.test.js
 ```
 
-Les 29 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
+Les 30 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalogues ISO 27001 et NIS 2, l'orientation NIS 2, la reprise des niveaux et la cotation des risques. Ils comparent aussi l'outil à la **matrice Excel d'origine** :
 
 - les **88 points de contrôle** sont identiques (écart, criticité, priorité, risque initial, actuel et prévisionnel) ;
 - les **indicateurs de la synthèse** sont identiques : niveaux par domaine, par thème et par logiciel, priorités, évolution du risque, DICT et méthodes de vérification.

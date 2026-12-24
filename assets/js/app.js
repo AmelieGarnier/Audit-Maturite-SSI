@@ -72,9 +72,10 @@
   function opts(list, cur) {
     return list.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : (o === '' ? '—' : o); return '<option value="' + esc(v) + '"' + (String(v) === String(cur === null || cur === undefined ? '' : cur) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('');
   }
+  var NIV = ['pas fait', 'parfois, au cas par cas', 'régulier, sans règle écrite', 'régulier, avec une règle écrite', 'règle écrite et contrôles', 'contrôlé et amélioré'];
   function levelOpts(cur, allowEmpty) {
     var l = allowEmpty ? [['', '— non évalué']] : [];
-    for (var i = 0; i <= 5; i++) l.push([String(i), i + ' : ' + C.COBIT[i]]);
+    for (var i = 0; i <= 5; i++) l.push([String(i), i + ' : ' + NIV[i]]);
     return opts(l, cur === null || cur === undefined ? '' : String(cur));
   }
   /** Escalier de maturité : 5 marches (niveaux 1 à 5), remplies jusqu'au niveau, cible encadrée. */
@@ -136,8 +137,9 @@
       btn.addEventListener('click', function () { if (b.onClick && b.onClick() === false) return; modalEl.close(); });
       foot.appendChild(btn);
     });
+    assisterTout($('#modal-body'));
     if (typeof modalEl.showModal === 'function') modalEl.showModal(); else modalEl.setAttribute('open', '');
-    var f = $('input,select,textarea', $('#modal-body')); if (f) f.focus();
+    var f = $$('input,select,textarea', $('#modal-body')).filter(function (x) { return !x.hidden; })[0]; if (f) f.focus();
   }
 
   // ---------- Modèle ----------
@@ -267,12 +269,107 @@
     var fn = { audits: viewAudits, tableau: viewTableau, organisation: viewOrganisation, questionnaire: viewQuestionnaire, matrice: viewMatrice, risques: viewRisques, iso: viewIso, nis2: viewNis2, plan: viewPlan, preuves: viewPreuves, kpi: viewKpi }[state.view];
     main.classList.toggle('enter', state.view !== state.lastView || (state.audit && state.audit.id) !== state.lastAudit);
     state.lastView = state.view; state.lastAudit = state.audit && state.audit.id;
-    try { fn(); } catch (e) { main.innerHTML = '<div class="card err">Erreur d\'affichage : ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
+    try { fn(); guide(); assisterTout(main); } catch (e) { main.innerHTML = '<div class="card err">Erreur d\'affichage : ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
     main.scrollTop = 0;
   }
 
   function head(title, sub, actions) {
     return '<header class="view-head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + '</div><div class="actions">' + (actions || '') + '</div></header>';
+  }
+
+  // ---------- Saisie assistée : listes de propositions ----------
+  var SUG = window.SSI_SUGGESTIONS, LIBRE = '__libre__';
+  var ROLES_R = ['Direction', 'Responsable informatique', 'Prestataire informatique', 'Comptabilité', 'Ressources humaines', 'Délégué à la protection des données', 'Chaque salarié'];
+  function dansMois(n) { return C.addMonths(today(), n); }
+  function uniq(l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); }
+  /** Propositions d'un champ, adaptées à l'audit ouvert. Renvoie { multi, liste: [[valeur, libellé]] } ou null. */
+  function propositions(path, box) {
+    var a = state.audit, key = path.replace(/\.\d+\./, '.'), it = box ? item(box.dataset.item) : null, l = SUG[key] ? SUG[key].slice() : null, d = function (n, t) { var x = dansMois(n); return [x, t + ' (' + fmtDate(x) + ')']; };
+    if (it) { key = 'it.' + path; l = SUG[key] ? SUG[key].slice() : null; }
+    if (key === 'kpi.nom') return { multi: false, liste: l.map(function (x) { return [x, x]; }) };
+    if (!a) return null;
+    var org = a.meta.organisation || 'l\'organisation';
+    if (/(^|\.)(responsable|proprietaire|acceptePar)$/.test(key)) {
+      l = uniq((/acceptePar$/.test(key) ? ['Direction'] : ROLES_R).concat(a.items.map(function (x) { return x.responsable; }), a.risques.map(function (x) { return x.proprietaire; })));
+    } else if (key === 'it.echeance' || key === 'chantiers.echeance') {
+      return { multi: false, liste: [d(0, 'Immédiatement'), d(1, 'Dans 1 mois'), d(3, 'Dans 3 mois'), d(6, 'Dans 6 mois'), d(12, 'Dans 1 an')] };
+    } else if (key === 'it.nonRetenu.prochaineReevaluation') return { multi: false, liste: [d(6, 'Dans 6 mois'), d(12, 'Dans 1 an'), d(24, 'Dans 2 ans')] };
+    else if (key === 'it.action') {
+      l = ['+', 'Mettre en œuvre : ' + it.titre, 'Écrire la règle et la diffuser', 'Désigner un responsable', 'Demander un devis au prestataire', 'Informer et former le personnel', 'Contrôler l\'application tous les trimestres'];
+    } else if (key === 'it.preuvesComplementaires') l = ['+'].concat(uniq(String(it.attendus || '').split(/[,;.]\s*/).map(function (x) { x = x.trim(); return x.charAt(0).toUpperCase() + x.slice(1); })));
+    else if (key === 'it.consequences') {
+      var dd = it.dict || {}; l = ['+'].concat(dd.D ? ['Arrêt ou ralentissement de l\'activité'] : [], dd.I ? ['Données fausses ou modifiées'] : [], dd.C ? ['Fuite d\'informations confidentielles'] : [], dd.T ? ['Impossibilité de savoir qui a fait quoi'] : [], ['Perte financière', 'Perte de confiance des clients', 'Non-conformité à la loi ou à un contrat']);
+    } else if (key === 'ebios.cadre.objet') l = ['Ensemble du système d\'information de ' + org, 'Messagerie, postes de travail et fichiers de ' + org, 'Services en ligne et prestataires de ' + org, 'Télétravail et accès à distance de ' + org, 'Site web et vente en ligne de ' + org];
+    else if (key === 'ebios.cadre.periode') {
+      var m = new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      l = ['Étude de ' + m + ', revue dans 6 mois', 'Étude de ' + m + ', revue dans 1 an', 'Étude de ' + m + ', revue dans 3 ans', 'Étude de ' + m + ', revue à chaque changement important'];
+    } else if (key === 'risques.actifs') l = ['+'].concat(uniq(a.ebios.biens.map(function (x) { return x.nom; }).concat(l.slice(1))));
+    else if (key === 'preuves.source') l = uniq(ROLES_R.concat(['Auditeur'], a.preuves.map(function (x) { return x.source; }))).slice(0, 25);
+    else if (key === 'jalons.chantiers') l = ['+', 'Tous les chantiers'].concat(a.chantiers.filter(function (c) { return c.type !== 'recurrent'; }).map(function (c) { return c.id + ' ' + c.titre; }));
+    else if (key === 'chantiers.actions') l = ['+', 'Désigner un responsable', 'Choisir la solution', 'Demander un devis', 'Installer et configurer', 'Écrire la procédure', 'Former les personnes', 'Vérifier le résultat'];
+    else if (key === 'chantiers.justificatif') l = SUG['it.justificatifRealisation'].slice();
+    else if (key === 'historique.auteur') l = uniq([a.meta.auditeur, 'Direction']);
+    if (!l || !l.length) return null;
+    var multi = l[0] === '+';
+    return { multi: multi, liste: (multi ? l.slice(1) : l).filter(Boolean).map(function (x) { return [x, x]; }) };
+  }
+  function choisis(v) { return String(v || '').split(/\s*;\s*/).filter(Boolean); }
+  /** Un champ vide ou rempli par une proposition s'affiche comme une simple liste ; un texte libre reste modifiable. */
+  function assister(el, libre) {
+    var box = el.closest('[data-item]'), path = el.dataset.bind || el.dataset.ibind || el.dataset.sug, p = path && propositions(path, el.dataset.bind ? null : box), old = el.parentNode.querySelector('select.pick');
+    if (!p) return;
+    var v = el.value.trim(), sel = old || document.createElement('select'), nom = el.getAttribute('aria-label') || (el.closest('label') ? el.closest('label').firstChild.textContent.trim() : 'ce champ');
+    var connu = !p.multi && p.liste.some(function (o) { return o[0] === v; }), deja = p.multi ? choisis(v) : [], vide = el.placeholder && el.placeholder.indexOf('Automatique') === 0 ? el.placeholder : 'Choisir…';
+    sel.className = 'pick'; sel.setAttribute('aria-label', 'Propositions : ' + nom);
+    sel.innerHTML = opts([['', p.multi && v ? 'Ajouter…' : v && !connu ? 'Choisir dans la liste…' : vide]].concat(p.liste.filter(function (o) { return deja.indexOf(o[0]) < 0; }), [[LIBRE, v ? 'Écrire moi-même…' : 'Autre : écrire moi-même…']]), connu ? v : '');
+    if (!old) el.parentNode.insertBefore(sel, el);
+    var cache = !libre && (!v || connu);
+    el.hidden = cache;
+    sel.hidden = !cache && !p.multi && !!el.closest('td') && !!v;
+    sel.classList.toggle('need', el.classList.contains('need'));
+  }
+  function assisterTout(ctx) { $$('textarea[data-bind],textarea[data-ibind],input[data-bind],input[data-ibind],[data-sug]', ctx).forEach(function (el) { if (!el.type || /^(text|textarea)$/.test(el.type)) assister(el); }); }
+  document.addEventListener('change', function (e) {
+    var s = e.target; if (!s.matches || !s.matches('select.pick')) return;
+    var el = s.parentNode.querySelector('textarea,input'); if (!el) return;
+    if (s.value === LIBRE) { assister(el, true); el.hidden = false; el.focus(); return; }
+    var p = propositions(el.dataset.bind || el.dataset.ibind || el.dataset.sug, el.dataset.bind ? null : el.closest('[data-item]'));
+    el.value = p && p.multi && s.value ? choisis(el.value).concat([s.value]).join(' ; ') : s.value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    assister(el);
+    if (el.isConnected) el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  document.addEventListener('focusout', function (e) {
+    var el = e.target; if (!el.matches || !el.matches('textarea,input') || !el.parentNode.querySelector('select.pick')) return;
+    setTimeout(function () { if (el.isConnected && document.activeElement !== el) assister(el); }, 150);
+  });
+
+  // ---------- Guide : prochaine étape ----------
+  function prochaineEtape(a) {
+    var s = C.summary(ISO.scoped(a, 'tous')), reste = s.retenus - s.evalues, rk = ISO.riskSummary(a);
+    var nb = function (n, un, pl) { return n + ' ' + (n > 1 ? pl : un); };
+    var sans = C.retenus(ISO.scoped(a, 'tous')).filter(function (it) { return C.compute(it).ecart > 0 && !C.estRealisee(it) && (!it.responsable || !it.echeance); });
+    if (!a.meta.secteur || !a.meta.perimetre) return { n: 1, t: 'Présentez l\'organisation', d: 'Secteur, taille et périmètre : quelques listes à choisir.', b: [['Compléter', 'goto', 'organisation']] };
+    if (reste) return { n: 2, t: 'Évaluez les mesures', d: 'Il reste ' + nb(reste, 'mesure', 'mesures') + '. Répondez vous-même, ou envoyez le questionnaire.', b: [['Continuer l\'évaluation', 'eval-next', ''], ['Envoyer le questionnaire', 'goto', 'questionnaire']] };
+    if (!rk.total || rk.sansOption || rk.cotes < rk.total) return { n: 3, t: 'Analysez les risques', d: rk.total ? nb(rk.sansOption + rk.total - rk.cotes, 'risque reste', 'risques restent') + ' à coter ou à traiter.' : 'Partez de scénarios tout prêts, déjà reliés à vos mesures.', b: [['Ouvrir l\'analyse', 'goto', 'risques']] };
+    if (sans.length) return { n: 4, t: 'Organisez le plan d\'action', d: nb(sans.length, 'action n\'a', 'actions n\'ont') + ' pas encore de responsable ou d\'échéance.', b: [['Compléter la première', 'open-item', sans[0].id], ['Voir le plan', 'goto', 'plan']] };
+    return { n: 5, t: 'Votre audit est complet', d: 'Exportez-le en Excel, puis suivez l\'avancement des actions.', b: [['Exporter en Excel', 'export', ''], ['Suivre le plan', 'goto', 'plan']] };
+  }
+  function guide() {
+    var a = state.audit, v = state.view; if (!a || ['audits', 'preuves', 'kpi'].indexOf(v) >= 0) return;
+    var h = $('.view-head', main); if (!h) return;
+    var div = document.createElement('div');
+    if (S.prefs.get('guide', true) === false) { div.innerHTML = '<p class="guide-off"><button class="link" data-act="guide-on">Afficher le guide</button></p>'; h.after(div.firstChild); return; }
+    var e = prochaineEtape(a), noms = ['Organisation', 'Évaluation', 'Risques', 'Plan d\'action', 'Restitution'];
+    div.innerHTML = '<section class="guide" aria-label="Prochaine étape"><ol>' + noms.map(function (n, i) { return '<li class="' + (i + 1 < e.n ? 'ok' : i + 1 === e.n ? 'cur' : '') + '"' + (i + 1 === e.n ? ' aria-current="step"' : '') + '><b>' + (i + 1 < e.n ? icon('check') : i + 1) + '</b><span>' + n + '</span></li>'; }).join('') + '</ol>' +
+      '<div class="guide-b"><div><strong>' + esc(e.t) + '</strong><p>' + esc(e.d) + '</p></div><div class="row-actions">' + e.b.filter(function (b) { return !(b[1] === 'goto' && b[2] === v); }).map(function (b, i) { return '<button class="btn' + (i ? '' : ' primary') + '" data-act="' + b[1] + '" data-view="' + esc(b[2]) + '" data-id="' + esc(b[2]) + '">' + esc(b[0]) + '</button>'; }).join('') +
+      '<button class="link" data-act="guide-off">Masquer le guide</button></div></div></section>';
+    h.after(div.firstChild);
+  }
+  /** Mesures parcourues avec « Suivante » : la liste filtrée de la matrice, sinon toutes les mesures suivies. */
+  function parcours() {
+    var a = state.audit, f = state.view === 'matrice' ? state.filters : {};
+    return a.items.filter(function (it) { return ISO.isOn(a, it) && it.retenue !== false && matchFilters(it, C.compute(it), f); }).map(function (it) { return it.id; });
   }
 
   // ---------- Vue : audits ----------
@@ -570,56 +667,50 @@
   // ---------- Fiche (tiroir) ----------
   function tarea(path, label, rows, val, attr) { return '<label>' + esc(label) + '<textarea ' + (attr || 'data-ibind') + '="' + path + '" rows="' + (rows || 2) + '">' + esc(val) + '</textarea></label>'; }
   function tinput(path, label, val, type) { return '<label>' + esc(label) + '<input' + (type ? ' type="' + type + '"' : '') + ' data-ibind="' + path + '" value="' + esc(val) + '"></label>'; }
-  function openDrawer(id) {
+  function openDrawer(id, top) {
     var it = item(id); if (!it) return;
     state.drawerId = id; state.riskId = null;
-    var d = $('#drawer'), scroll = d.classList.contains('open') ? ($('.drawer-body', d) || {}).scrollTop : 0;
+    var d = $('#drawer'), scroll = !top && d.classList.contains('open') ? ($('.drawer-body', d) || {}).scrollTop : 0;
+    var ouverts = d.classList.contains('open') ? $$('details[data-s][open]', d).map(function (x) { return x.dataset.s; }) : [];
     var chantiers = [['', '—']].concat(state.audit.chantiers.filter(function (c) { return c.type !== 'recurrent'; }).map(function (c) { return [c.id, c.id + ' ' + c.titre]; }));
-    var spec = it.src === 'SPEC', nr = it.nonRetenu || {}, rk = ISO.risksOf(state.audit, it.id);
-    d.innerHTML = '<div class="drawer-head"><div><span class="ref">' + esc(refLabel(it)) + '</span><h2>' + esc(it.titre) + '</h2></div><button class="icon-btn" data-act="close-drawer" aria-label="Fermer la fiche">✕</button></div>' +
+    var spec = it.src === 'SPEC', nr = it.nonRetenu || {}, rk = ISO.risksOf(state.audit, it.id), ex = it.retenue === false;
+    var bloc = function (k, titre, html, ouvert) { return '<details data-s="' + k + '"' + (ouvert || ouverts.indexOf(k) >= 0 ? ' open' : '') + '><summary>' + titre + '</summary>' + html + '</details>'; };
+    var ids = parcours(), pos = ids.indexOf(id);
+    d.innerHTML = '<div class="drawer-head"><div><span class="ref">' + esc(refLabel(it)) + (pos >= 0 ? ' · ' + (pos + 1) + ' sur ' + ids.length : '') + '</span><h2>' + esc(it.titre) + '</h2></div><button class="icon-btn" data-act="close-drawer" aria-label="Fermer la fiche">✕</button></div>' +
       '<div class="drawer-body form" data-item="' + esc(it.id) + '">' +
-      '<div id="calc-box" class="calc-box"></div>' +
-      '<div class="cols2"><label>Retenue<select data-retenue>' + opts(it.obligatoire ? ['Oui'] : LISTES.retenue, retenueLabel(it)) + '</select></label>' +
-      '<label>Règle écrite<select data-ibind="regleEcrite">' + opts(REGLES, it.regleEcrite) + '</select></label></div>' +
-      (it.obligatoire ? '<p class="muted small">Exigence des articles 4 à 10 de l\'ISO 27001 : elle ne peut pas être exclue.</p>' : '') +
+      (spec ? '' : '<div class="info"><b>Question à poser</b><p>' + esc(it.question) + '</p>' + (it.attendus ? '<b>Preuves à demander</b><p>' + esc(it.attendus) + '</p>' : '') + '</div>') +
       (it.reprisDe ? '<div class="info"><b>Niveau repris</b><p>' + it.reprisDe.map(function (x) { var y = item(x); return y ? '<button class="link mono" data-act="open-item" data-id="' + esc(x) + '">' + esc(refLabel(y)) + '</button>' : ''; }).join(' ') + '</p><p>Choisissez un niveau pour en faire une évaluation propre à ce référentiel.</p></div>' : '') +
       (it.horsProfil ? '<p class="muted small">Objectif réservé aux entités essentielles : changez le profil dans l\'onglet NIS 2 pour l\'inclure.</p>' : '') +
-      (rk.length ? '<div class="info"><b>Risques traités par cette mesure</b><p>' + rk.map(function (r) { return '<button class="link" data-act="open-risk" data-id="' + esc(r.id) + '">' + esc(r.id + ' ' + r.titre) + '</button>'; }).join('<br>') + '</p></div>' : '') +
-      (it.retenue === false || it.allegee ? tarea('justification', 'Justification du choix', 2, it.justification) +
-        '<details open><summary>Élément ' + (it.retenue === false ? 'non retenu' : 'allégé') + ' : risque accepté et mesure compensatoire</summary>' +
-        NON_RETENU.map(function (k) { return tarea('nonRetenu.' + k[0], k[1], 2, nr[k[0]]); }).join('') + '</details>' : '') +
-      (spec ? tinput('titre', 'Mesure de sécurité standard', it.titre) + '<div class="cols2">' + tinput('domaine', 'Logiciel', it.domaine) + tinput('domaineSecurite', 'Domaine de sécurité', it.domaineSecurite) + '</div>' +
-        tarea('question', 'Point de contrôle (question d\'audit)', 2, it.question)
-        : '<div class="info"><b>Question d\'audit</b><p>' + esc(it.question) + '</p><b>Domaine</b><p>' + esc(it.domaine) + '</p>' + (it.correspondance ? '<b>Correspondance</b><p>' + esc(it.correspondance) + '</p>' : '') + '</div>') +
-      '<details' + (spec ? ' open' : '') + '><summary>Attendus, vérification et indicateur</summary>' +
-      tarea('attendus', spec ? 'Preuve attendue' : 'Attendus (preuves à fournir)', 2, it.attendus) + tinput('methodeVerif', 'Méthode de vérification', it.methodeVerif) +
-      (spec ? tinput('sourceStandard', 'Source du standard', it.sourceStandard) + tinput('exigence', 'Exigence (règle écrite)', it.exigence) + tinput('mesuresAnssi', 'Mesures ANSSI liées', it.mesuresAnssi)
-        : tinput('indicateur', 'Indicateur de vérification (cible)', it.indicateur) + tinput('correspondance', 'Correspondance', it.correspondance)) +
-      (spec ? '' : '<fieldset class="inline"><legend>DICT protégé</legend>' + ['D', 'I', 'C', 'T'].map(function (k) { return '<label class="check"><input type="checkbox" data-ibind-check="dict.' + k + '"' + (it.dict && it.dict[k] ? ' checked' : '') + '> ' + k + '</label>'; }).join('') + '</fieldset>') + '</details>' +
-      '<h3>Évaluation</h3><div class="cols3">' +
-      '<label>Niveau actuel<select data-ibind="niveau" data-num>' + levelOpts(it.niveau, true) + '</select></label>' +
-      '<label>Cible<select data-ibind="cible" data-num>' + levelOpts(it.cible, true) + '</select></label>' +
-      '<label>Risque (gravité)<select data-ibind="gravite">' + opts(C.GRAVITES, it.gravite) + '</select></label></div>' +
-      '<label>Fiabilité de la preuve<select data-ibind="fiabilite">' + opts(FIABILITES, it.fiabilite) + '</select></label>' +
-      '<fieldset class="inline"><legend>Méthodes de vérification</legend>' + METHODES.map(function (m) { return '<label class="check"><input type="checkbox" data-ibind-list="methodes" value="' + esc(m) + '"' + (it.methodes.indexOf(m) >= 0 ? ' checked' : '') + '> ' + esc(m) + '</label>'; }).join('') + '</fieldset>' +
-      ANALYSE.filter(function (k) { return !spec || (k[0] !== 'pointsForts' && k[0] !== 'couverture' && k[0] !== 'analyseCobit'); }).map(function (k) { return tarea(k[0], k[1], k[2], it[k[0]]); }).join('') +
-      '<fieldset class="inline"><legend>Preuves collectées (registre)</legend>' + (state.audit.preuves.length ? state.audit.preuves.map(function (p) { return '<label class="check"><input type="checkbox" data-ibind-list="preuves" value="' + esc(p.id) + '"' + (it.preuves.indexOf(p.id) >= 0 ? ' checked' : '') + '> ' + esc(p.id) + ' ' + esc(p.titre) + '</label>'; }).join('') : '<span class="muted">Aucune preuve au registre. <a href="#/preuves">Ajouter une preuve</a></span>') + '</fieldset>' +
-      '<h3>Action corrective et suivi</h3>' +
-      tarea('action', 'Action corrective proposée', 3, it.action) +
-      '<div class="cols2">' + tinput('responsable', 'Responsable', it.responsable) + tinput('echeance', 'Échéance (date ou « Mars 2027 », « Immédiat »…)', it.echeance) +
+      '<h3>1. Où en est-on ?</h3><label>Niveau actuel<select data-ibind="niveau" data-num>' + levelOpts(it.niveau, true) + '</select></label>' +
+      tarea('constat', 'Ce que vous avez constaté', 3, it.constat) +
+      '<h3>2. Que faut-il faire ?</h3>' + tarea('action', 'Action à mener', 3, it.action) +
+      '<div class="cols2">' + tinput('responsable', 'Responsable', it.responsable) + tinput('echeance', 'Échéance', it.echeance) +
       '<label>Statut<select data-ibind="statutAction">' + opts(STATUTS, it.statutAction) + '</select></label>' +
-      '<label>État d\'avancement (%)<input type="number" min="0" max="100" step="5" data-ibind="avancement" data-num value="' + esc(it.avancement) + '"></label></div>' +
-      '<label class="check"><input type="checkbox" data-ibind-check="actionRealisee"' + (it.actionRealisee ? ' checked' : '') + '> Action réalisée (le risque résiduel actuel est recalculé)</label>' +
-      '<div class="cols2"><label>Date de réalisation<input type="date" data-ibind="dateRealisation" value="' + esc(it.dateRealisation) + '"></label>' +
-      '<label>Niveau atteint après action<select data-ibind="niveauApres" data-num>' + levelOpts(it.niveauApres, true) + '</select></label></div>' +
-      tinput('justificatifRealisation', 'Justificatif / preuve de réalisation', it.justificatifRealisation) +
-      '<label>Chantier du plan d\'action<select data-ibind="chantier">' + opts(chantiers, it.chantier) + '</select></label>' +
-      tarea('suivi', 'Suivi', 2, it.suivi) +
+      '<label>Avancement<select data-ibind="avancement" data-num>' + opts(uniq([0, 25, 50, 75, 100].concat([+it.avancement || 0]).map(String)).sort(function (x, y) { return x - y; }).map(function (x) { return [x, x + ' %']; }).concat([]), String(+it.avancement || 0)) + '</select></label></div>' +
+      '<h3>Résultat</h3><div id="calc-box" class="calc-box"></div>' +
+      '<p class="muted small">Le reste est facultatif : ouvrez une rubrique pour aller plus loin.</p>' +
+      bloc('app', 'Cette mesure s\'applique-t-elle ?', (it.obligatoire ? '<p class="muted small">Exigence des articles 4 à 10 de l\'ISO 27001 : elle ne peut pas être exclue.</p>' : '') +
+        '<label>Mesure retenue<select data-retenue>' + opts(it.obligatoire ? ['Oui'] : [['Oui', 'Oui'], ['Allégée', 'En partie (allégée)'], ['Non', 'Non']], retenueLabel(it)) + '</select></label>' +
+        (ex || it.allegee ? tarea('justification', 'Pourquoi ?', 2, it.justification) + NON_RETENU.map(function (k) { return tarea('nonRetenu.' + k[0], k[1], 2, nr[k[0]]); }).join('') : ''), ex || it.allegee) +
+      bloc('cible', 'Objectif et gravité', '<div class="cols2"><label>Niveau visé<select data-ibind="cible" data-num>' + levelOpts(it.cible, true) + '</select></label><label>Gravité si la mesure manque<select data-ibind="gravite">' + opts(C.GRAVITES, it.gravite) + '</select></label></div>' +
+        (spec ? '' : '<fieldset class="inline"><legend>Critères protégés</legend>' + [['D', 'Disponibilité'], ['I', 'Intégrité'], ['C', 'Confidentialité'], ['T', 'Traçabilité']].map(function (k) { return '<label class="check"><input type="checkbox" data-ibind-check="dict.' + k[0] + '"' + (it.dict && it.dict[k[0]] ? ' checked' : '') + '> ' + k[1] + '</label>'; }).join('') + '</fieldset>')) +
+      bloc('analyse', 'Analyse détaillée', ANALYSE.filter(function (k) { return k[0] !== 'constat' && k[0] !== 'preuvesComplementaires' && (!spec || (k[0] !== 'pointsForts' && k[0] !== 'couverture' && k[0] !== 'analyseCobit')); }).map(function (k) { return tarea(k[0], k[1], k[2], it[k[0]]); }).join('') + '<label>Règle écrite<select data-ibind="regleEcrite">' + opts(REGLES, it.regleEcrite) + '</select></label>') +
+      bloc('preuves', 'Preuves et vérification', '<label>Fiabilité de la preuve<select data-ibind="fiabilite">' + opts(FIABILITES, it.fiabilite) + '</select></label>' +
+        '<fieldset class="inline"><legend>Comment avez-vous vérifié ?</legend>' + METHODES.map(function (m) { return '<label class="check"><input type="checkbox" data-ibind-list="methodes" value="' + esc(m) + '"' + (it.methodes.indexOf(m) >= 0 ? ' checked' : '') + '> ' + esc(m) + '</label>'; }).join('') + '</fieldset>' +
+        '<fieldset class="inline"><legend>Preuves du registre</legend>' + (state.audit.preuves.length ? state.audit.preuves.map(function (p) { return '<label class="check"><input type="checkbox" data-ibind-list="preuves" value="' + esc(p.id) + '"' + (it.preuves.indexOf(p.id) >= 0 ? ' checked' : '') + '> ' + esc(p.id) + ' ' + esc(p.titre) + '</label>'; }).join('') : '<span class="muted">Aucune preuve au registre. <a href="#/preuves">Ajouter une preuve</a></span>') + '</fieldset>' +
+        tarea('preuvesComplementaires', 'Preuves encore à demander', 2, it.preuvesComplementaires)) +
+      bloc('suivi', 'Suivi de l\'action', '<label class="check"><input type="checkbox" data-ibind-check="actionRealisee"' + (it.actionRealisee ? ' checked' : '') + '> Action réalisée (le risque est recalculé)</label>' +
+        '<div class="cols2"><label>Date de réalisation<input type="date" data-ibind="dateRealisation" value="' + esc(it.dateRealisation) + '"></label><label>Niveau atteint après action<select data-ibind="niveauApres" data-num>' + levelOpts(it.niveauApres, true) + '</select></label></div>' +
+        tinput('justificatifRealisation', 'Justificatif', it.justificatifRealisation) + '<label>Chantier du plan d\'action<select data-ibind="chantier">' + opts(chantiers, it.chantier) + '</select></label>' + tarea('suivi', 'Suivi', 2, it.suivi)) +
+      bloc('ref', 'Référence de la mesure', (spec ? tinput('titre', 'Mesure de sécurité standard', it.titre) + '<div class="cols2">' + tinput('domaine', 'Logiciel', it.domaine) + tinput('domaineSecurite', 'Domaine de sécurité', it.domaineSecurite) + '</div>' + tarea('question', 'Point de contrôle (question d\'audit)', 2, it.question)
+        : '<p class="muted">' + esc(it.domaine) + (it.correspondance ? ' · ' + esc(it.correspondance) : '') + '</p>') + tarea('attendus', 'Preuves attendues', 2, it.attendus) + tinput('methodeVerif', 'Méthode de vérification', it.methodeVerif) +
+        (spec ? tinput('sourceStandard', 'Source du standard', it.sourceStandard) + tinput('exigence', 'Exigence (règle écrite)', it.exigence) + tinput('mesuresAnssi', 'Mesures ANSSI liées', it.mesuresAnssi) : tinput('indicateur', 'Indicateur de vérification (cible)', it.indicateur) + tinput('correspondance', 'Correspondance', it.correspondance)), spec) +
+      (rk.length ? bloc('risques', 'Risques traités par cette mesure (' + rk.length + ')', '<p>' + rk.map(function (r) { return '<button class="link" data-act="open-risk" data-id="' + esc(r.id) + '">' + esc(r.id + ' ' + r.titre) + '</button>'; }).join('<br>') + '</p>') : '') +
       (spec ? '<button class="btn ghost danger sm" data-act="del-spec" data-id="' + esc(it.id) + '">Supprimer ce contrôle spécifique</button>' : '') +
-      '</div>';
-    renderCalcBox(it);
+      '</div>' + (pos >= 0 && ids.length > 1 ? '<div class="drawer-foot"><button class="btn" data-act="item-nav" data-id="' + esc(ids[pos - 1] || '') + '"' + (pos ? '' : ' disabled') + '>Précédente</button><span class="muted small">Enregistrement automatique</span><button class="btn primary" data-act="item-nav" data-id="' + esc(ids[pos + 1] || '') + '"' + (pos < ids.length - 1 ? '' : ' disabled') + '>Mesure suivante</button></div>' : '');
+    renderCalcBox(it); assisterTout(d);
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('show');
-    if (scroll) $('.drawer-body', d).scrollTop = scroll; else { var first = $('select,input,textarea', d); if (first) first.focus(); }
+    if (scroll) $('.drawer-body', d).scrollTop = scroll; else { var first = $('.drawer-body select,.drawer-body input,.drawer-body textarea', d); if (first) first.focus({ preventScroll: true }); }
   }
   function renderCalcBox(it) {
     var c = C.compute(it), el = $('#calc-box'); if (!el) return;
@@ -774,9 +865,9 @@
       '<h3>Risque résiduel et acceptation</h3><div class="cols2">' + sel('graviteResiduelle', 'Gravité résiduelle', GRAV_N, 'Inchangée') + sel('vraisemblanceResiduelle', 'Vraisemblance résiduelle', VRAIS_N, 'Automatique (cibles des mesures)') +
       ti('acceptePar', 'Accepté par') + ti('accepteLe', 'Accepté le', 'date') + ti('revue', 'Prochaine revue', 'date') + '</div>' +
       '<button class="btn ghost danger sm" data-act="del-risk">Supprimer ce risque</button></div>';
-    renderRiskBox();
+    renderRiskBox(); assisterTout(d);
     d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('show');
-    var first = $('textarea,select,input', d); if (first && !r.titre) first.focus(); else $('.icon-btn', d).focus();
+    var first = $('.drawer-body select,.drawer-body textarea', d); if (first && !r.titre) first.focus(); else $('.icon-btn', d).focus();
   }
   function renderRiskBox() {
     var r = risk(state.riskId), el = $('#risk-box'); if (!r || !el) return;
@@ -1088,6 +1179,14 @@
       var n = ISO.inherit(state.audit, CAT, 'ISO'); if (n) markDirty(); render();
       toast(n ? n + ' niveaux repris. Vos propres évaluations sont conservées.' : 'Aucun niveau à reprendre.');
     },
+    'eval-next': function () {
+      var a = state.audit, n = C.retenus(ISO.scoped(a, 'tous')).filter(function (it) { return !C.isLevel(it.niveau); })[0]; if (!n) return;
+      go('matrice', {}); setTimeout(function () { openDrawer(n.id, true); }, 60);
+    },
+    'item-nav': function (el) { if (el.dataset.id) openDrawer(el.dataset.id, true); },
+    'export': function () { exportXlsx(); },
+    'guide-off': function () { S.prefs.set('guide', false); render(); },
+    'guide-on': function () { S.prefs.set('guide', true); render(); },
     'nis2-on': function () {
       var a = state.audit; ISO.activate(a, CAT, 'NIS2');
       var n = ISO.inherit(a, CAT, 'NIS2'); markDirty(); render();
@@ -1207,9 +1306,9 @@
       markDirty(); render();
     },
     'add-kpi': function () {
-      modal('Nouvel indicateur', '<form class="form" id="f-kpi"><label>Intitulé *<input name="nom" required maxlength="200"></label><div class="cols3"><label>Unité<input name="unite" value="%" maxlength="10"></label><label>Cible<input type="number" step="any" name="cible" value="100"></label><label>Sens<select name="sens"><option value="haut">Plus haut = mieux</option><option value="bas">Plus bas = mieux</option></select></label></div></form>',
+      modal('Nouvel indicateur', '<form class="form" id="f-kpi"><label>Intitulé *<input name="nom" data-sug="kpi.nom" required maxlength="200"></label><div class="cols3"><label>Unité<input name="unite" value="%" maxlength="10"></label><label>Cible<input type="number" step="any" name="cible" value="100"></label><label>Sens<select name="sens"><option value="haut">Plus haut = mieux</option><option value="bas">Plus bas = mieux</option></select></label></div></form>',
         [{ label: 'Annuler', cls: 'ghost' }, { label: 'Ajouter', cls: 'primary', onClick: function () {
-          var f = $('#f-kpi'); if (!f.nom.value.trim()) { f.nom.focus(); return false; }
+          var f = $('#f-kpi'); if (!f.nom.value.trim()) { toast('Choisissez ou écrivez un intitulé.', 'err'); return false; }
           var a = state.audit;
           a.kpis.push({ id: nextId(a.kpis, 'KPI'), nom: f.nom.value.trim(), unite: f.unite.value.trim(), cible: f.cible.value === '' ? null : +f.cible.value, sens: f.sens.value, mode: 'manuel' });
           markDirty(); render();

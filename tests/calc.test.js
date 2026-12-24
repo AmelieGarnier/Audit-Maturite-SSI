@@ -253,6 +253,14 @@ t('EBIOS RM : données importées invalides écartées', () => {
   assert.deepStrictEqual([a.ebios.valeurs.length, a.ebios.valeurs[0].nom, a.ebios.evenements[0].gravite, a.ebios.parties, a.risques[0].sr, a.risques[0].er], [1, '', null, [], '', []]);
 });
 
+require(path.join(root, 'assets', 'data', 'suggestions.js'));
+t('listes de propositions : ni doublon, ni séparateur dans un choix multiple', () => {
+  Object.entries(globalThis.SSI_SUGGESTIONS).forEach(([k, l]) => {
+    assert.strictEqual(new Set(l).size, l.length, k); assert.ok(l.length > 2, k);
+    if (l[0] === '+') assert.ok(l.every((x) => !x.includes(';')), k);
+  });
+});
+
 t('pages : tous les fichiers portent le même numéro de version', () => {
   const v = new Set();
   ['index.html', 'questionnaire.html', 'mentions-legales.html', 'login.php'].forEach((f) => {
