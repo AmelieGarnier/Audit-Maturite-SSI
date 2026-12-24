@@ -905,3 +905,18 @@ tr.flash td { background: var(--blue-soft); transition: background .3s; }
 @media print { .theme-seg { display: none !important; } }
 .filters select, .filters input { max-width: 100%; min-width: 0; }
 :where([data-theme=dark]) .flow-step.s1 .fi { color: var(--ink); }
+
+/* ---------- Tableaux : jamais plus larges que leur carte ---------- */
+.table thead th { background: var(--steel-soft); color: var(--ink-2); } .table thead th:first-child { border-radius: 8px 0 0 8px; } .table thead th:last-child { border-radius: 0 8px 8px 0; }
+.matrix .ref { max-width: 7.5rem; white-space: normal; } .matrix .lvl-cell { white-space: nowrap; }
+@media (max-width: 1500px) { .matrix .c2 { display: none; } }
+.filters select[data-filter=domaine] { width: 15rem; }
+.sous { margin-top: .4rem; } .preuves td > input, .preuves td div > input, .preuves td div > select { width: 100%; }
+.preuves td:nth-child(3) { width: 11.5rem; } .preuves td:nth-child(6) { width: 12rem; } .preuves select.pick { min-width: 0; }
+.gantt .g-row { min-width: 700px; }
+.table.pile, .table.pile tbody { display: block; } .table.pile thead { display: none; }
+.table.pile tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: .7rem 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line-strong); }
+.table.pile tr:last-child { border-bottom: 0; } .table.pile td { display: block; min-width: 0; padding: 0; border: 0; max-width: none; } .table.pile td[colspan] { grid-column: 1 / -1; }
+.table.pile td[data-l]::before { content: attr(data-l); display: block; margin-bottom: .25rem; font: 700 .66rem var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.table.pile input:not([type=checkbox]), .table.pile select, .table.pile textarea { width: 100%; min-width: 0; max-width: none; } .table.pile .inline-form { display: flex; flex-wrap: wrap; } .table.pile .inline-form input { flex: 1 1 7rem; }
+.table td textarea { field-sizing: content; min-height: 2.4rem; }

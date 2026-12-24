@@ -273,9 +273,24 @@
     var fn = { audits: viewAudits, tableau: viewTableau, organisation: viewOrganisation, questionnaire: viewQuestionnaire, matrice: viewMatrice, risques: viewRisques, iso: viewIso, nis2: viewNis2, plan: viewPlan, preuves: viewPreuves, kpi: viewKpi }[state.view];
     main.classList.toggle('enter', state.view !== state.lastView || (state.audit && state.audit.id) !== state.lastAudit);
     state.lastView = state.view; state.lastAudit = state.audit && state.audit.id;
-    try { fn(); guide(); assisterTout(main); } catch (e) { main.innerHTML = '<div class="card err">Erreur d\'affichage : ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
+    try { fn(); guide(); assisterTout(main); ajusterTables(); } catch (e) { main.innerHTML = '<div class="card err">Erreur d\'affichage : ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
     main.scrollTop = 0;
   }
+
+  /** Aucun tableau ne dépasse : s'il est trop large pour sa carte, ses lignes passent en fiches étiquetées. */
+  function ajusterTables() {
+    var l = $$('.table-wrap > .table', main);
+    l.forEach(function (t) { t.classList.remove('pile'); });
+    var trop = l.filter(function (t) { return t.offsetParent && t.parentNode.scrollWidth > t.parentNode.clientWidth + 1; });
+    trop.forEach(function (t) {
+      var th = $$('thead th', t).map(function (x) { return x.textContent; });
+      $$('tbody tr', t).forEach(function (tr) { Array.prototype.forEach.call(tr.children, function (td, i) { if (td.colSpan === 1 && th[i]) td.dataset.l = th[i]; }); });
+      t.classList.add('pile');
+    });
+  }
+  var largeur = 0;
+  window.addEventListener('resize', function () { if (window.innerWidth === largeur) return; largeur = window.innerWidth; clearTimeout(state.ajTimer); state.ajTimer = setTimeout(ajusterTables, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (state.audit) ajusterTables(); });
 
   function head(title, sub, actions) {
     return '<header class="view-head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<p class="muted">' + sub + '</p>' : '') + '</div><div class="actions">' + (actions || '') + '</div></header>';
@@ -728,16 +743,16 @@
       '<select data-filter="priorite" aria-label="Priorité">' + opts([['', 'Toutes priorités'], 'P1', 'P2', 'P3', 'OK', 'Non retenue'], f.priorite || '') + '</select>' +
       '<select data-filter="retenue" aria-label="Retenue">' + opts([['', 'Retenue : toutes'], ['Oui', 'Retenue'], ['Allégée', 'Allégée'], ['Non', 'Non retenue']], f.retenue || '') + '</select>' +
       (extra.length ? '<span class="chip">Filtre : ' + esc(extra.map(function (k) { return k === 'verifier' ? 'à vérifier' : k === 'scope' ? { tous: 'sans les points repris', hyg: 'ANSSI, CIS, logiciels', iso: 'ISO 27001', nis2: 'NIS 2' }[f[k]] : k + ' = ' + f[k]; }).join(', ')) + '</span>' : '') +
-      '<button class="btn ghost sm" data-act="clear-filters">Effacer les filtres</button></div>' +
-      '<div class="table-wrap card"><table class="table matrix"><thead><tr><th>Réf.</th><th>Mesure</th><th>Niveau et cible</th><th class="hide-m">Écart</th><th class="hide-m">Gravité</th><th class="hide-m">Criticité</th><th>Priorité</th><th class="hide-m">Risque actuel</th><th class="hide-m">Fiabilité</th><th class="hide-m">Action</th></tr></thead><tbody>' +
+      (extra.length || ['q', 'src', 'domaine', 'priorite', 'retenue'].some(function (k) { return f[k]; }) ? '<button class="btn ghost sm" data-act="clear-filters">Effacer les filtres</button>' : '') + '</div>' +
+      '<div class="table-wrap card"><div class="card-head"><h2>Points de contrôle</h2><span class="hint">' + rows.length + (rows.length > 1 ? ' affichés' : ' affiché') + '</span></div><table class="table matrix"><thead><tr><th>Réf.</th><th>Mesure</th><th>Niveau et cible</th><th class="hide-m">Écart</th><th class="hide-m">Gravité</th><th class="hide-m c2">Criticité</th><th>Priorité</th><th class="hide-m">Risque actuel</th><th class="hide-m c2">Fiabilité</th><th class="hide-m">Action</th></tr></thead><tbody>' +
       (ISO.OPT.indexOf(f.src) >= 0 && !ISO.active(a, f.src) ? '<tr><td colspan="10"><p>Ce référentiel n\'est pas encore dans l\'audit.</p><button class="btn primary sm" data-act="' + (f.src === 'ISO' ? 'iso-on' : 'nis2-on') + '">Ajouter ' + (f.src === 'ISO' ? 'l\'ISO 27001' : 'NIS 2') + '</button></td></tr>' : rows.length ? rows.map(function (r) {
         var it = r.it, c = r.c;
         return '<tr class="clickable' + (it.retenue === false ? ' excluded' : '') + '" data-act="open-item" data-id="' + esc(it.id) + '" tabindex="0">' +
           '<td class="ref">' + esc(refLabel(it)) + (it.aVerifier ? ' <span title="À vérifier en entretien">⚠</span>' : '') + '</td>' +
           '<td><b>' + esc(it.titre) + '</b><small class="muted block">' + esc(it.domaine) + (it.domaineSecurite ? ', ' + esc(it.domaineSecurite) : '') + (it.allegee ? ' (retenue sous forme allégée)' : '') + (it.reprisDe ? ' (niveau repris)' : '') + '</small></td>' +
           '<td><span class="lvl-cell">' + stair(c.evalue ? it.niveau : null, it.cible) + (c.evalue ? '<b>' + it.niveau + '</b>' : '<small>non évalué</small>') + (C.isLevel(it.cible) ? '<small>cible ' + it.cible + '</small>' : '') + '</span></td>' +
-          '<td class="hide-m">' + fmt(c.ecart) + '</td><td class="hide-m">' + badge(it.gravite, 'b-r-' + slug(it.gravite)) + '</td><td class="hide-m">' + fmt(c.criticite) + '</td><td>' + prioBadge(c.priorite) + '</td>' +
-          '<td class="hide-m">' + riskBadge(c.risqueActuel) + '</td><td class="hide-m">' + esc(it.fiabilite || '—') + '</td><td class="hide-m">' + (it.action ? esc(C.estRealisee(it) ? 'Réalisée' : it.statutAction) : '<span class="muted">—</span>') + '</td></tr>';
+          '<td class="hide-m">' + fmt(c.ecart) + '</td><td class="hide-m">' + badge(it.gravite, 'b-r-' + slug(it.gravite)) + '</td><td class="hide-m c2">' + fmt(c.criticite) + '</td><td>' + prioBadge(c.priorite) + '</td>' +
+          '<td class="hide-m">' + riskBadge(c.risqueActuel) + '</td><td class="hide-m c2">' + esc(it.fiabilite || '—') + '</td><td class="hide-m">' + (it.action ? esc(C.estRealisee(it) ? 'Réalisée' : it.statutAction) : '<span class="muted">—</span>') + '</td></tr>';
       }).join('') : '<tr><td colspan="10" class="muted">Aucun point ne correspond aux filtres. <button class="link" data-act="clear-filters">Effacer les filtres</button></td></tr>') +
       '</tbody></table></div>';
   }
@@ -1198,19 +1213,16 @@
     var cites = {};
     a.items.forEach(function (it) { (it.preuves || []).forEach(function (p) { (cites[p] = cites[p] || []).push(it); }); });
     main.innerHTML = head('Registre des preuves', a.preuves.length + ' preuves, dont ' + a.preuves.filter(function (p) { return C.PREUVE_OK.indexOf(p.statut) >= 0; }).length + ' collectées. Chaque preuve renvoie aux points de contrôle qui la citent.', '<button class="btn primary" data-act="add-preuve">Ajouter une preuve</button>') +
-      '<div class="card table-wrap"><table class="table"><thead><tr><th>ID</th><th>Type</th><th>Intitulé de la preuve</th><th>Source / auteur</th><th>Date de collecte</th><th>Statut</th><th>Ce que la preuve établit</th><th>Mesures concernées</th><th>Citée par</th><th></th></tr></thead><tbody>' +
+      '<div class="card table-wrap"><h2>Preuves de l\'audit</h2><table class="table preuves"><thead><tr><th>ID</th><th>Intitulé et type</th><th>Source et date</th><th>Statut</th><th>Ce que la preuve établit</th><th>Mesures concernées</th><th></th></tr></thead><tbody>' +
       (a.preuves.length ? a.preuves.map(function (p, i) {
         return '<tr><td class="mono">' + esc(p.id) + '</td>' +
-          '<td><select data-bind="preuves.' + i + '.type">' + opts(TYPES_PREUVE, p.type) + '</select></td>' +
-          '<td><textarea class="full" rows="2" data-bind="preuves.' + i + '.titre">' + esc(p.titre) + '</textarea></td>' +
-          '<td><input data-bind="preuves.' + i + '.source" value="' + esc(p.source) + '"></td>' +
-          '<td><input type="date" data-bind="preuves.' + i + '.date" value="' + esc(p.date) + '"></td>' +
+          '<td><textarea class="full" rows="2" data-bind="preuves.' + i + '.titre" aria-label="Intitulé">' + esc(p.titre) + '</textarea><div class="sous"><select aria-label="Type" data-bind="preuves.' + i + '.type">' + opts(TYPES_PREUVE, p.type) + '</select></div></td>' +
+          '<td><div><input aria-label="Source ou auteur" data-bind="preuves.' + i + '.source" value="' + esc(p.source) + '"></div><div class="sous"><input type="date" aria-label="Date de collecte" data-bind="preuves.' + i + '.date" value="' + esc(p.date) + '"></div></td>' +
           '<td><select data-bind="preuves.' + i + '.statut">' + opts(STATUTS_PREUVE.indexOf(p.statut) < 0 && p.statut ? STATUTS_PREUVE.concat([p.statut]) : STATUTS_PREUVE, p.statut) + '</select></td>' +
           '<td><textarea class="full" rows="2" data-bind="preuves.' + i + '.etablit">' + esc(p.etablit || p.commentaire) + '</textarea></td>' +
-          '<td><input data-bind="preuves.' + i + '.mesures" value="' + esc(p.mesures) + '"></td>' +
-          '<td class="cites">' + citesCell(p.id, cites[p.id] || []) + '</td>' +
+          '<td><input data-bind="preuves.' + i + '.mesures" aria-label="Mesures concernées" value="' + esc(p.mesures) + '"><div class="sous cites">' + citesCell(p.id, cites[p.id] || []) + '</div></td>' +
           '<td><button class="icon-btn" data-act="del-preuve" data-i="' + i + '" aria-label="Supprimer">✕</button></td></tr>';
-      }).join('') : '<tr><td colspan="10" class="muted center">Aucune preuve enregistrée.</td></tr>') + '</tbody></table></div>';
+      }).join('') : '<tr><td colspan="7" class="muted center">Aucune preuve enregistrée.</td></tr>') + '</tbody></table></div>';
   }
 
   // ---------- Vue : KPI ----------
@@ -1224,7 +1236,7 @@
     main.innerHTML = head('Indicateurs (KPI)', 'Indicateurs manuels avec historique des mesures et indicateurs calculés à partir de la matrice.', '<button class="btn primary" data-act="add-kpi">Ajouter un indicateur</button>') + scopeBar() +
       '<section class="grid2"><div class="card chart-card"><h2>Atteinte des cibles</h2><div class="chart tall"><canvas id="ch-kpi"></canvas></div></div>' +
       '<div class="card chart-card"><div class="card-head"><h2>Évolution des indicateurs manuels</h2><div class="seg" role="group" aria-label="Période">' + [[3, '3 mois'], [12, '1 an'], [0, 'Tout']].map(function (x) { return '<button data-act="kpi-periode" data-p="' + x[0] + '" aria-pressed="' + ((state.kpiPeriode || 0) === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></div><div class="chart tall"><canvas id="ch-kpi-evo"></canvas></div></div></section>' +
-      '<div class="card table-wrap"><table class="table"><thead><tr><th>N°</th><th>Indicateur</th><th>Type</th><th>Valeur</th><th>Cible</th><th>Atteinte</th><th>Nouvelle mesure</th><th></th></tr></thead><tbody>' +
+      '<div class="card table-wrap"><h2>Liste des indicateurs</h2><table class="table"><thead><tr><th>N°</th><th>Indicateur</th><th>Type</th><th>Valeur</th><th>Cible</th><th>Atteinte</th><th>Nouvelle mesure</th><th></th></tr></thead><tbody>' +
       a.kpis.map(function (k, i) {
         var v = kpiValue(k, s), at = C.kpiAtteinte(v, k.cible, k.sens);
         return '<tr><td class="mono">' + esc(k.id) + '</td><td>' + (k.mode === 'auto' ? esc(k.nom) : '<input class="full" data-bind="kpis.' + i + '.nom" value="' + esc(k.nom) + '">') + '<small class="muted block">' + (k.sens === 'bas' ? 'Plus bas = mieux' : 'Plus haut = mieux') + '</small></td>' +
@@ -1242,7 +1254,7 @@
       data: { labels: a.kpis.map(function (k) { return k.id; }), datasets: [{ label: 'Atteinte de la cible (%)', data: a.kpis.map(function (k) { return C.kpiAtteinte(kpiValue(k, s), k.cible, k.sens); }),
         backgroundColor: a.kpis.map(function (k) { var at = C.kpiAtteinte(kpiValue(k, s), k.cible, k.sens); return at >= 100 ? COLORS.green2 : at >= 60 ? COLORS.yellow : COLORS.red; }) }] },
       options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (it) { return a.kpis[it[0].dataIndex].nom; } } } }, scales: { y: { min: 0, max: 100 } },
-        onClick: function (e, els) { var tr = els.length && $$('.table tbody tr', main)[els[0].index]; if (!tr) return; tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 1800); } }
+        onClick: function (e, els) { var tr = els.length && $$('.table > tbody > tr', main)[els[0].index]; if (!tr) return; tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 1800); } }
     });
     var manual = a.kpis.filter(function (k) { return k.mode !== 'auto'; });
     var allDates = []; a.releves.forEach(function (r) { if (allDates.indexOf(r.date) < 0) allDates.push(r.date); }); allDates.sort();
