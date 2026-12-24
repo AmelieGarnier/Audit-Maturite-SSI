@@ -8,6 +8,14 @@ On évalue chaque mesure de sécurité sur l'échelle COBIT 2019. L'outil calcul
 
 ![Tableau de bord de l'audit Global Green](docs/captures/tableau-de-bord.png)
 
+## L'outil en 28 secondes
+
+<p align="center">
+  <a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4"><img src="docs/video/ssi-audit-demo.gif" width="480" alt="Démonstration : réponse au questionnaire, maturité par domaine, simulateur du plan d'action, chantier déplacé dans le planning"></a>
+</p>
+
+<p align="center"><a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4">Voir la vidéo en haute qualité</a> (données de démonstration, affichage simplifié)</p>
+
 ## Origine du projet
 
 **SSI Audit a été conçu et développé par Amélie Garnier.**
@@ -329,6 +337,7 @@ Ces tests sont une revue de code et des essais ciblés, pas un test d'intrusion 
 │   ├── calc.test.js           Tests du moteur
 │   └── fixtures/              Valeurs calculées par la matrice Excel Global Green
 ├── docs/captures/             Captures d'écran
+├── docs/video/                Vidéo de démonstration
 └── Dockerfile, docker-compose.yml
 ```
 
