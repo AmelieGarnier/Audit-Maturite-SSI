@@ -20,11 +20,11 @@ https://github.com/user-attachments/assets/d7f89e63-2276-48b3-841f-60f610a71501
 
 ## Origine du projet
 
-**SSI Audit a été conçu et développé par Amélie Garnier.**
+**Je m'appelle Amélie Garnier et j'ai conçu et développé SSI Audit.**
 
-L'outil s'appuie sur un travail de groupe réalisé dans le cadre du **Mastère ERIS (ORT Toulouse)** : la *matrice d'audit de maturité SSI* du cas d'étude **Global Green**. Ce classeur Excel a été construit par le **Groupe ERIS 2 : Julien Escarre, Tommy Soler et Amélie Garnier.**
+Je suis partie d'un travail de groupe réalisé dans le cadre de mon **Mastère ERIS (ORT Toulouse)** : la *matrice d'audit de maturité SSI* du cas d'étude **Global Green**. J'ai construit ce classeur Excel avec **Julien Escarre et Tommy Soler**, au sein du **Groupe ERIS 2**.
 
-Il contient le catalogue des mesures, les questions d'audit, les règles de calcul, le registre des preuves, la synthèse et le plan de déploiement. À partir de cette matrice, Amélie Garnier a créé une application réutilisable pour n'importe quelle organisation, avec plusieurs ajouts :
+Il contient le catalogue des mesures, les questions d'audit, les règles de calcul, le registre des preuves, la synthèse et le plan de déploiement. À partir de cette matrice, j'ai créé une application réutilisable pour n'importe quelle organisation, avec plusieurs ajouts :
 
 - un questionnaire en ligne en langage courant, qui génère l'audit automatiquement ;
 - un tableau de bord interactif ;
@@ -367,8 +367,8 @@ Les 33 tests vérifient les règles de calcul, les ateliers EBIOS RM, les catalo
 
 ## Autrice et crédits
 
-- **Conception et développement de l'outil :** Amélie Garnier.
-- **Matrice d'audit de maturité SSI Global Green** (classeur Excel d'origine, catalogue, méthode et jeu de démonstration) : Groupe ERIS 2, composé de Julien Escarre, Tommy Soler et Amélie Garnier. Mastère ERIS, ORT Toulouse.
+- **Conception et développement de l'outil :** c'est mon projet personnel.
+- **Matrice d'audit de maturité SSI Global Green** (classeur Excel d'origine, catalogue, méthode et jeu de démonstration) : travail que j'ai réalisé avec Julien Escarre et Tommy Soler (Groupe ERIS 2), pendant mon Mastère ERIS à l'ORT Toulouse.
 - **Chart.js** © Chart.js Contributors, licence MIT.
 - **Fraunces** © The Fraunces Project Authors, **Hanken Grotesk** © The Hanken Grotesk Project Authors et **JetBrains Mono** © The JetBrains Mono Project Authors, licence SIL Open Font License 1.1.
 

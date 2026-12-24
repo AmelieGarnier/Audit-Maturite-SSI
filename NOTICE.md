@@ -9,7 +9,7 @@ La licence MIT (fichier `LICENSE`) couvre le **code** de SSI Audit. Elle ne couv
 | ISO/IEC 27001 | `assets/data/catalog-iso.js` | Numérotation de la norme, intitulés reformulés. Texte de la norme © ISO/IEC |
 | NIS 2 | `assets/data/catalog-nis2.js` | Résumé de la directive (UE) 2022/2555 et du ReCyF de l'ANSSI (version de travail 2.5) |
 | Ateliers EBIOS RM | `assets/js/ebios.js` | D'après le guide *EBIOS Risk Manager* v1.5 de l'ANSSI, reformulé. EBIOS est une marque déposée du SGDSN ; outil non labellisé |
-| Démonstration Global Green | `assets/data/demo-globalgreen.js`, `tests/fixtures/`, `docs/captures/` | Cas d'étude © Christophe Lagane (ORT) ; audit réalisé par Julien Escarre, Tommy Soler et Amélie Garnier. Pas de réutilisation sans leur accord |
+| Démonstration Global Green | `assets/data/demo-globalgreen.js`, `tests/fixtures/`, `docs/captures/` | Cas d'étude © Christophe Lagane (ORT) ; audit que j'ai réalisé (Amélie Garnier) avec Julien Escarre et Tommy Soler. Pas de réutilisation sans notre accord |
 | Chart.js | `assets/vendor/chart.umd.min.js` | © Chart.js Contributors, licence MIT |
 | Polices | `assets/fonts/` | Licence SIL OFL 1.1, textes joints |
 
