@@ -8,10 +8,10 @@ On évalue chaque mesure de sécurité sur l'échelle COBIT 2019. L'outil calcul
 
 ![Tableau de bord de l'audit Global Green](docs/captures/tableau-de-bord.png)
 
-## L'outil en 28 secondes
+## L'outil en 33 secondes
 
 <p align="center">
-  <a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4"><img src="docs/video/ssi-audit-demo.gif" width="400" alt="Démonstration : questionnaire, maturité par domaine, simulateur qui fait passer les risques critiques de 43 à 0, carte des risques, planning, export Excel, thème clair ou sombre"></a>
+  <a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4"><img src="docs/video/ssi-audit-demo.gif" width="400" alt="Démonstration : questionnaire, maturité par domaine, simulateur qui fait passer les risques critiques de 43 à 0, carte des risques, planning, export Excel, référentiels ANSSI, CIS, ISO 27001 et NIS 2, analyse de risques ISO 27005 ou EBIOS RM"></a>
 </p>
 
 <p align="center"><a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4">Voir la vidéo avec le son</a> (données de démonstration, affichage simplifié ; le passage de 43 à 0 est une projection)</p>
