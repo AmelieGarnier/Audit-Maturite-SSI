@@ -153,6 +153,7 @@
       questionnaires: [], risques: [], ebios: {}
     };
   }
+  function preuveVide(a, p) { return !['titre', 'source', 'date', 'etablit', 'mesures', 'emplacement', 'commentaire'].some(function (k) { return String(p[k] || '').trim(); }) && !a.items.some(function (it) { return (it.preuves || []).indexOf(p.id) >= 0; }); }
   function normalize(a) {
     ['items', 'preuves', 'chantiers', 'jalons', 'kpis', 'releves', 'historique', 'questionnaires'].forEach(function (k) { if (!Array.isArray(a[k])) a[k] = []; });
     a.meta = a.meta || {};
@@ -161,6 +162,7 @@
     if (!a.meta.nis2 || typeof a.meta.nis2 !== 'object') a.meta.nis2 = {};
     if (!a.kpis.length) a.kpis = clone(CAT.KPIS);
     ISO.normalizeRisks(a); EB.normalize(a);
+    a.preuves = a.preuves.filter(function (p) { return !preuveVide(a, p); });
     a.chantiers.forEach(function (c) { if (c.statut === 'Fait' && +c.avancement !== 100) C.lierSuivi(c, 'statut', ''); });
     a.items.forEach(function (it) {
       it.methodes = it.methodes || []; it.preuves = it.preuves || []; it.dict = it.dict || {};
@@ -285,14 +287,25 @@
   function dansMois(n) { return C.addMonths(today(), n); }
   function uniq(l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); }
   /** Propositions d'un champ, adaptées à l'audit ouvert. Renvoie { multi, liste: [[valeur, libellé]] } ou null. */
-  function propositions(path, box) {
+  /** Noms déjà saisis, un par personne ou fonction : sans date, sans liste de membres, sans doublon (« A / B » et « B / A »). */
+  function nomsSimples(l) {
+    var vus = {}, out = [];
+    l.forEach(function (x) {
+      x = String(x || '').replace(/[,\s]+\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/, ''); var m = /^(.*?\S)\s*-\s+(.*[;&].*)$/.exec(x);
+      (m ? m[1] : x).split(/\s+[\/+]\s+/).forEach(function (n) { n = n.trim(); var k = slug(n); if (!k || vus[k]) return; vus[k] = 1; out.push(n.charAt(0).toUpperCase() + n.slice(1)); });
+    });
+    return out;
+  }
+  /** La valeur du champ d'abord, sans reproposer le même nom sous sa forme simple. */
+  function avecActuel(cur, l) { var c = nomsSimples([cur]), k = c.length === 1 ? slug(c[0]) : ''; return uniq([cur].concat(l.filter(function (x) { return !k || slug(x) !== k; }))); }
+  function propositions(path, box, cur) {
     var a = state.audit, key = path.replace(/\.\d+\./, '.'), it = box ? item(box.dataset.item) : null, l = SUG[key] ? SUG[key].slice() : null, d = function (n, t) { var x = dansMois(n); return [x, t + ' (' + fmtDate(x) + ')']; };
     if (it) { key = 'it.' + path; l = SUG[key] ? SUG[key].slice() : null; }
     if (key === 'kpi.nom') return { multi: false, liste: l.map(function (x) { return [x, x]; }) };
     if (!a) return null;
     var org = a.meta.organisation || 'l\'organisation';
     if (/(^|\.)(responsable|proprietaire|acceptePar)$/.test(key)) {
-      l = uniq((/acceptePar$/.test(key) ? ['Direction'] : ROLES_R).concat(a.items.map(function (x) { return x.responsable; }), a.risques.map(function (x) { return x.proprietaire; })));
+      l = avecActuel(cur, (nomsSimples((/acceptePar$/.test(key) ? ['Direction'] : ROLES_R).concat(a.items.map(function (x) { return x.responsable; }), a.risques.map(function (x) { return x.proprietaire; })))));
     } else if (key === 'it.echeance' || key === 'chantiers.echeance') {
       return { multi: false, liste: [d(0, 'Immédiatement'), d(1, 'Dans 1 mois'), d(3, 'Dans 3 mois'), d(6, 'Dans 6 mois'), d(12, 'Dans 1 an')] };
     } else if (key === 'it.nonRetenu.prochaineReevaluation') return { multi: false, liste: [d(6, 'Dans 6 mois'), d(12, 'Dans 1 an'), d(24, 'Dans 2 ans')] };
@@ -306,7 +319,7 @@
       var m = new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
       l = ['Étude de ' + m + ', revue dans 6 mois', 'Étude de ' + m + ', revue dans 1 an', 'Étude de ' + m + ', revue dans 3 ans', 'Étude de ' + m + ', revue à chaque changement important'];
     } else if (key === 'risques.actifs') l = ['+'].concat(uniq(a.ebios.biens.map(function (x) { return x.nom; }).concat(l.slice(1))));
-    else if (key === 'preuves.source') l = uniq(ROLES_R.concat(['Auditeur'], a.preuves.map(function (x) { return x.source; }))).slice(0, 25);
+    else if (key === 'preuves.source') l = avecActuel(cur, (nomsSimples(ROLES_R.concat(['Auditeur'], a.preuves.map(function (x) { return x.source; }))).slice(0, 25)));
     else if (key === 'jalons.chantiers') l = ['+', 'Tous les chantiers'].concat(a.chantiers.filter(function (c) { return c.type !== 'recurrent'; }).map(function (c) { return c.id + ' ' + c.titre; }));
     else if (key === 'chantiers.actions') l = ['+', 'Désigner un responsable', 'Choisir la solution', 'Demander un devis', 'Installer et configurer', 'Écrire la procédure', 'Former les personnes', 'Vérifier le résultat'];
     else if (key === 'chantiers.justificatif') l = SUG['it.justificatifRealisation'].slice();
@@ -318,7 +331,7 @@
   function choisis(v) { return String(v || '').split(/\s*;\s*/).filter(Boolean); }
   /** Un champ vide ou rempli par une proposition s'affiche comme une simple liste ; un texte libre reste modifiable. */
   function assister(el, libre) {
-    var box = el.closest('[data-item]'), path = el.dataset.bind || el.dataset.ibind || el.dataset.sug, p = path && propositions(path, el.dataset.bind ? null : box), old = el.parentNode.querySelector('select.pick');
+    var box = el.closest('[data-item]'), path = el.dataset.bind || el.dataset.ibind || el.dataset.sug, p = path && propositions(path, el.dataset.bind ? null : box, el.defaultValue.trim()), old = el.parentNode.querySelector('select.pick');
     if (!p) return;
     var v = el.value.trim(), sel = old || document.createElement('select'), nom = el.getAttribute('aria-label') || (el.closest('label') ? el.closest('label').firstChild.textContent.trim() : 'ce champ');
     var connu = !p.multi && p.liste.some(function (o) { return o[0] === v; }), deja = p.multi ? choisis(v) : [], vide = el.placeholder && el.placeholder.indexOf('Automatique') === 0 ? el.placeholder : 'Choisir…';
@@ -1173,6 +1186,13 @@
     var more = list.length > 6 ? ' <button class="link more-cites" data-act="filter-preuve" data-p="' + esc(pid) + '">+' + (list.length - 6) + ' autres</button>' : '';
     return '<span class="cites-n">' + list.length + ' point' + (list.length > 1 ? 's' : '') + '</span> ' + shown + more;
   }
+  var TYPES_PREUVE = ['Document', 'Entretien', 'Questionnaire', 'Observation', 'Capture', 'Capture / test', 'Test', 'Extraction', 'Échantillonnage', 'Analyse', 'Autre'];
+  /** Emmène à la ligne qui vient d'être ajoutée et la met en évidence. */
+  function montrer(liste, i) {
+    var c = $$('[data-bind^="' + liste + '.' + i + '."]', main)[0], tr = c && c.closest('tr'); if (!tr) return;
+    tr.scrollIntoView({ block: 'center' }); tr.classList.add('flash'); setTimeout(function () { tr.classList.remove('flash'); }, 2500);
+    var f = $$('select,input,textarea', tr).filter(function (x) { return !x.hidden; })[0]; if (f) f.focus({ preventScroll: true });
+  }
   function viewPreuves() {
     var a = state.audit;
     var cites = {};
@@ -1181,7 +1201,7 @@
       '<div class="card table-wrap"><table class="table"><thead><tr><th>ID</th><th>Type</th><th>Intitulé de la preuve</th><th>Source / auteur</th><th>Date de collecte</th><th>Statut</th><th>Ce que la preuve établit</th><th>Mesures concernées</th><th>Citée par</th><th></th></tr></thead><tbody>' +
       (a.preuves.length ? a.preuves.map(function (p, i) {
         return '<tr><td class="mono">' + esc(p.id) + '</td>' +
-          '<td><select data-bind="preuves.' + i + '.type">' + opts(['Document', 'Entretien', 'Questionnaire', 'Observation', 'Capture', 'Capture / test', 'Test', 'Extraction', 'Échantillonnage', 'Analyse', 'Autre'], p.type) + '</select></td>' +
+          '<td><select data-bind="preuves.' + i + '.type">' + opts(TYPES_PREUVE, p.type) + '</select></td>' +
           '<td><textarea class="full" rows="2" data-bind="preuves.' + i + '.titre">' + esc(p.titre) + '</textarea></td>' +
           '<td><input data-bind="preuves.' + i + '.source" value="' + esc(p.source) + '"></td>' +
           '<td><input type="date" data-bind="preuves.' + i + '.date" value="' + esc(p.date) + '"></td>' +
@@ -1350,7 +1370,7 @@
     'methode': function (el) { state.audit.meta.methodeRisque = el.dataset.m === 'ebios' ? 'ebios' : 'iso27005'; markDirty(); render(); },
     'atelier': function (el) { state.atelier = +el.dataset.n; render(); },
     'eb-depart': function () { var n = EB.depart(state.audit, ISO, window.SSI_SCENARIOS); markDirty(); render(); toast('Ateliers remplis, ' + n + ' scénarios d\'attaque reliés. À adapter à votre organisation.'); },
-    'eb-add': function (el) { EB.add(state.audit, el.dataset.l); markDirty(); render(); var x = $$('[data-bind^="ebios.' + el.dataset.l + '."]'), i = state.audit.ebios[el.dataset.l].length - 1; x = x.filter(function (y) { return y.dataset.bind.indexOf('.' + el.dataset.l + '.' + i + '.') > 0; }); if (x[0]) x[0].focus(); },
+    'eb-add': function (el) { EB.add(state.audit, el.dataset.l); markDirty(); render(); montrer('ebios.' + el.dataset.l, state.audit.ebios[el.dataset.l].length - 1); },
     'eb-del': function (el) { if (!confirm('Supprimer ' + el.dataset.id + ' et les liens qui le citent ?')) return; EB.remove(state.audit, el.dataset.l, el.dataset.id); markDirty(); render(); },
     'eb-socle': function (el) { go('matrice', { src: el.dataset.src }); },
     'eb-scen': function () {
@@ -1433,9 +1453,9 @@
       if (!confirm('Supprimer cette ligne ?')) return;
       state.audit[el.dataset.list].splice(+el.dataset.i, 1); markDirty(); render();
     },
-    'add-version': function () { state.audit.historique.push({ date: today(), version: '', auteur: state.audit.meta.auditeur || '', commentaire: '' }); markDirty(); render(); },
-    'add-chantier': function () { var a = state.audit; a.chantiers.push({ id: nextId(a.chantiers, 'CH'), titre: 'Nouveau chantier', mesures: '', actions: '', responsable: '', echeance: '', cout: '', indicateur: '', statut: 'À faire', debut: today(), fin: C.addMonths(today(), 3), avancement: 0, type: 'chantier' }); markDirty(); render(); },
-    'add-recurrent': function () { var a = state.audit; a.chantiers.push({ id: nextId(a.chantiers, 'REC'), titre: 'Nouvelle activité récurrente', responsable: '', statut: 'À faire', debut: today(), fin: C.addMonths(today(), 12), avancement: 0, type: 'recurrent', mois: [0, 3, 6, 9].map(function (k) { return C.addMonths(today().slice(0, 8) + '01', k); }) }); markDirty(); render(); },
+    'add-version': function () { state.audit.historique.push({ date: today(), version: '', auteur: state.audit.meta.auditeur || '', commentaire: '' }); markDirty(); render(); montrer('historique', state.audit.historique.length - 1); },
+    'add-chantier': function () { var a = state.audit; a.chantiers.push({ id: nextId(a.chantiers, 'CH'), titre: 'Nouveau chantier', mesures: '', actions: '', responsable: '', echeance: '', cout: '', indicateur: '', statut: 'À faire', debut: today(), fin: C.addMonths(today(), 3), avancement: 0, type: 'chantier' }); markDirty(); render(); montrer('chantiers', a.chantiers.length - 1); },
+    'add-recurrent': function () { var a = state.audit; a.chantiers.push({ id: nextId(a.chantiers, 'REC'), titre: 'Nouvelle activité récurrente', responsable: '', statut: 'À faire', debut: today(), fin: C.addMonths(today(), 12), avancement: 0, type: 'recurrent', mois: [0, 3, 6, 9].map(function (k) { return C.addMonths(today().slice(0, 8) + '01', k); }) }); markDirty(); render(); montrer('chantiers', a.chantiers.length - 1); },
     'edit-chantier': function (el) {
       var i = +el.dataset.i, c = state.audit.chantiers[i]; if (!c) return;
       var b = function (k, label, rows) { return '<label>' + esc(label) + '<textarea data-bind="chantiers.' + i + '.' + k + '" rows="' + (rows || 2) + '">' + esc(c[k]) + '</textarea></label>'; };
@@ -1445,8 +1465,22 @@
           b('indicateur', 'Indicateur de réussite') + b('justificatif', 'Justificatif / preuve de réalisation')) + '</div>',
         [{ label: 'Fermer', cls: 'primary', onClick: function () { render(); } }]);
     },
-    'add-jalon': function () { var a = state.audit, n = a.jalons.length + 1; while (a.jalons.some(function (j) { return j.id === 'J' + n; })) n++; a.jalons.push({ id: 'J' + n, titre: 'Nouveau jalon', date: C.addMonths(today(), 1), chantiers: '', criteres: '' }); markDirty(); render(); },
-    'add-preuve': function () { var a = state.audit; a.preuves.push({ id: nextId(a.preuves, 'PR'), titre: '', type: 'Document', source: '', statut: 'À collecter', date: '', etablit: '', mesures: '', emplacement: '', commentaire: '' }); markDirty(); render(); var ins = $$('[data-bind$=".titre"]'); if (ins.length) ins[ins.length - 1].focus(); },
+    'add-jalon': function () { var a = state.audit, n = a.jalons.length + 1; while (a.jalons.some(function (j) { return j.id === 'J' + n; })) n++; a.jalons.push({ id: 'J' + n, titre: 'Nouveau jalon', date: C.addMonths(today(), 1), chantiers: '', criteres: '' }); markDirty(); render(); montrer('jalons', a.jalons.length - 1); },
+    'add-preuve': function () {
+      var a = state.audit, its = a.items.filter(function (it) { return ISO.isOn(a, it) && it.retenue !== false; });
+      modal('Nouvelle preuve', '<form class="form" id="f-preuve"><label>Intitulé *<input name="titre" data-sug="preuves.titre" maxlength="300"></label>' +
+        '<div class="cols2"><label>Type<select name="type">' + opts(TYPES_PREUVE, 'Document') + '</select></label><label>Statut<select name="statut">' + opts(STATUTS_PREUVE, 'À collecter') + '</select></label></div>' +
+        '<div class="cols2"><label>Source ou auteur<input name="source" data-sug="preuves.source" maxlength="300"></label><label>Date de collecte<input type="date" name="date"></label></div>' +
+        '<label>Ce que la preuve établit<input name="etablit" data-sug="preuves.etablit" maxlength="500"></label>' +
+        '<label>Mesure concernée<select name="mesure">' + opts([['', 'À relier plus tard']].concat(its.map(function (it) { return [it.id, refLabel(it) + ' ' + it.titre]; })), '') + '</select></label></form>',
+        [{ label: 'Annuler', cls: 'ghost' }, { label: 'Ajouter', cls: 'primary', onClick: function () {
+          var f = $('#f-preuve'), v = function (k) { return f.elements[k].value.trim(); };
+          if (!v('titre')) { toast('Choisissez ou écrivez un intitulé.', 'err'); return false; }
+          var p = { id: nextId(a.preuves, 'PR'), titre: v('titre'), type: v('type'), source: v('source'), statut: v('statut'), date: v('date'), etablit: v('etablit'), mesures: '', emplacement: '', commentaire: '' }, it = v('mesure') && item(v('mesure'));
+          a.preuves.push(p); if (it) it.preuves = (it.preuves || []).concat([p.id]);
+          markDirty(); render(); setTimeout(function () { montrer('preuves', a.preuves.length - 1); }, 0); toast(p.id + ' ajoutée au registre.');
+        } }]);
+    },
     'del-preuve': function (el) {
       var a = state.audit, p = a.preuves[+el.dataset.i];
       if (!p || !confirm('Supprimer la preuve ' + p.id + ' ? Elle sera retirée des points de contrôle qui la citent.')) return;
