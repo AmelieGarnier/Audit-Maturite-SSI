@@ -183,6 +183,32 @@
       maturite: mNow, mesures: all.length, evaluees: ev.length, auDessus: score !== null && score > s, decision: decision
     };
   }
+  /** Recote un risque déplacé dans une carte. `carte` : actuel ou residuel. Renvoie { ok, message }. Une valeur égale au calcul redevient automatique. */
+  function placer(a, r, carte, g, v) {
+    var k = computeRisk(a, r);
+    if (!is4(g) || !is4(v)) return { ok: false, message: '' };
+    if (carte === 'actuel') {
+      if (g === k.gravite && v === k.vraisemblance) return { ok: false, message: '' };
+      if (g !== k.gravite) r.gravite = g === k.graviteAuto ? null : g;
+      if (v !== k.vraisemblance) r.vraisemblance = v === k.vraisemblanceAuto ? null : v;
+      // Un résiduel fixé à la main ne peut pas rester au-dessus du nouveau risque actuel.
+      if (r.graviteResiduelle > g) r.graviteResiduelle = null;
+      if (r.vraisemblanceResiduelle > v) r.vraisemblanceResiduelle = null;
+      return { ok: true, message: '' };
+    }
+    if (g === k.graviteResiduelle && v === k.vraisemblanceResiduelle) return { ok: false, message: '' };
+    if (r.option === 'Conserver') return { ok: false, message: 'Ce risque est conservé tel quel : changez son option de traitement pour le réduire.' };
+    if (k.gravite === null || k.vraisemblance === null) return { ok: false, message: 'Cotez d\'abord le risque actuel.' };
+    if (g > k.gravite || v > k.vraisemblance) return { ok: false, message: 'Le risque résiduel ne peut pas dépasser le risque actuel.' };
+    var msg = '';
+    if (!r.option) { r.option = 'Réduire'; msg = 'Traitement passé à « Réduire ».'; }
+    r.graviteResiduelle = null; r.vraisemblanceResiduelle = null;
+    var auto = computeRisk(a, r);
+    if (g !== auto.graviteResiduelle) r.graviteResiduelle = g;
+    if (v !== auto.vraisemblanceResiduelle) r.vraisemblanceResiduelle = v;
+    if (String(r.acceptePar || '').trim()) msg += ' Acceptation à faire confirmer.';
+    return { ok: true, message: msg.trim() };
+  }
   function riskSummary(a) {
     var known = byId(a), rows = (a.risques || []).map(function (r) { return { r: r, k: computeRisk(a, r, known) }; });
     var n = function (f) { return rows.filter(f).length; };
@@ -215,7 +241,7 @@
     OPT: OPT, SECTEURS: SECTEURS, TAILLES: TAILLES, active: active, optActive: optActive, orientation: orientation, applyProfile: applyProfile,
     OPTIONS: OPTIONS, SEUILS: SEUILS, isoActive: isoActive, isOn: isOn, label: label, activate: activate, inherit: inherit, confirmLevel: confirmLevel,
     scoped: scoped, hasOther: hasOther, countedElsewhere: countedElsewhere, status: status, motif: motif, risksOf: risksOf, soa: soa,
-    seuil: seuil, linked: linked, computeRisk: computeRisk, riskSummary: riskSummary, newRisk: newRisk, normalizeRisks: normalizeRisks
+    seuil: seuil, linked: linked, computeRisk: computeRisk, placer: placer, riskSummary: riskSummary, newRisk: newRisk, normalizeRisks: normalizeRisks
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = out;
   else root.SSIISO = out;

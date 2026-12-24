@@ -788,8 +788,8 @@ td.cites .link { white-space: nowrap; }
 .seg button { border: 0; background: none; color: var(--ink-2); padding: .45rem .95rem; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
 .seg button:hover { background: var(--steel-soft); }
 .seg button[aria-pressed="true"] { background: #1E2642; color: #fff; }
-.heat-r td { width: 92px; height: 62px; padding: 3px; vertical-align: middle; line-height: 1; }
-.heat-r td button { min-width: 25px; height: 25px; margin: 1px; padding: 0 4px; border: 0; border-radius: 13px; background: #fff; color: #1B2236; font-family: var(--f-mono); font-size: .74rem; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 1px rgba(27,34,54,.35); }
+.heat-r td { width: 100px; height: 62px; padding: 3px; vertical-align: middle; line-height: 1; }
+.heat-r td button { min-width: 25px; height: 25px; margin: 2px; padding: 0 4px; border: 0; border-radius: 13px; background: #fff; color: #1B2236; font-family: var(--f-mono); font-size: .74rem; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 1px rgba(27,34,54,.35); }
 .heat-r td button:hover, .heat-r td button:focus-visible { background: #1E2642; color: #fff; }
 .soa td { vertical-align: top; } .soa .soa-t { text-align: left; font-weight: 600; white-space: normal; }
 .soa textarea { min-width: 13rem; } .soa textarea.need { border-color: var(--r-high); }
@@ -887,3 +887,11 @@ tr.flash td { background: var(--blue-soft); transition: background .3s; }
 @media print { .no-print, .sim input, .sim-b { display: none !important; } }
 .g-bar.mv.drag em { display: none; }
 #sim-l { margin-top: .6rem; }
+
+/* ---------- Cartes des risques modifiables ---------- */
+.heat-r .rk { cursor: grab; touch-action: none; user-select: none; }
+.heat-r td .rk.fixe, .rk.fixe { box-shadow: 0 0 0 2px #1E2642, 0 0 0 4px #fff; margin: 4px; }
+.heat-r .rk.drag { position: relative; z-index: 5; cursor: grabbing; background: #1E2642; color: #fff; pointer-events: none; }
+.heat-r.cible td { opacity: 1; } .heat-r.cible td.non { opacity: .2; } .heat-r td.sur { box-shadow: 0 0 0 3px var(--ink); } .heat-r td.sur.non { box-shadow: none; }
+.risk-aide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.5rem; } .risk-aide p { margin: 0; } .risk-aide .btn { margin-left: .5rem; }
+.rk.ex { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #1B2236; font-family: var(--f-mono); font-size: .72rem; font-weight: 700; margin-right: .5rem; }

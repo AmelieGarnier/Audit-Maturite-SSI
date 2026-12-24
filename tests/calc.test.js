@@ -283,6 +283,20 @@ t('simulateur : du niveau actuel jusqu\'à la fin du plan, sans modifier l\'audi
   p.forEach((x, i) => assert.ok(!i || x.risque <= p[i - 1].risque));
 });
 
+t('cartes des risques : déplacer un numéro recote le risque', () => {
+  const a = { meta: { referentiels: {} }, items: [{ id: 'ANSSI-01', src: 'ANSSI', niveau: 0, cible: 3, gravite: 'Critique', retenue: true }], risques: [] };
+  const r = ISO.newRisk(a, { gravite: 4, mesures: ['ANSSI-01'] }); a.risques.push(r); const k = () => ISO.computeRisk(a, r);
+  assert.deepStrictEqual([k().gravite, k().vraisemblance], [4, 4]);
+  assert.ok(!ISO.placer(a, r, 'actuel', 4, 4).ok);
+  assert.ok(ISO.placer(a, r, 'actuel', 3, 2).ok); assert.deepStrictEqual([r.gravite, r.vraisemblance, k().score], [3, 2, 6]);
+  assert.ok(ISO.placer(a, r, 'actuel', 3, 4).ok); assert.strictEqual(r.vraisemblance, null);
+  assert.ok(!ISO.placer(a, r, 'residuel', 4, 1).ok); assert.strictEqual(r.option, '');
+  assert.ok(ISO.placer(a, r, 'residuel', 3, 2).ok); assert.deepStrictEqual([r.option, k().residuel], ['Réduire', 6]);
+  ISO.placer(a, r, 'residuel', 3, 1); assert.strictEqual(r.vraisemblanceResiduelle, null);
+  ISO.placer(a, r, 'residuel', 2, 3); ISO.placer(a, r, 'actuel', 1, 2); assert.ok(k().graviteResiduelle <= 1 && k().vraisemblanceResiduelle <= 2);
+  r.option = 'Conserver'; assert.ok(!ISO.placer(a, r, 'residuel', 1, 1).ok);
+});
+
 t('pages : tous les fichiers portent le même numéro de version', () => {
   const v = new Set();
   ['index.html', 'questionnaire.html', 'mentions-legales.html', 'login.php'].forEach((f) => {

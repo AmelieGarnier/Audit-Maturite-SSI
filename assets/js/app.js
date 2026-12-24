@@ -868,17 +868,65 @@
   function risk(id) { return state.audit.risques.filter(function (r) { return r.id === id; })[0]; }
   function decisionBadge(d) { return badge(d, DECISION_CLS[d]); }
   function riskHeat(rows, gk, vk, caption) {
-    var h = '<table class="heat heat-r"><caption>' + esc(caption) + '</caption><thead><tr><th></th>' + [1, 2, 3, 4].map(function (v) { return '<th>V' + v + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var carte = gk === 'gravite' ? 'actuel' : 'residuel';
+    var h = '<table class="heat heat-r" data-carte="' + carte + '"><caption>' + esc(caption) + '</caption><thead><tr><th></th>' + [1, 2, 3, 4].map(function (v) { return '<th>V' + v + '</th>'; }).join('') + '</tr></thead><tbody>';
     [4, 3, 2, 1].forEach(function (g) {
       h += '<tr><th>' + esc(C.GRAVITES[4 - g]) + '</th>';
       [1, 2, 3, 4].forEach(function (v) {
         var l = rows.filter(function (x) { return x.k[gk] === g && x.k[vk] === v; });
-        h += '<td class="h-' + slug(C.niveauRisque(g * v)) + '">' + l.map(function (x) { return '<button data-act="open-risk" data-id="' + esc(x.r.id) + '" title="' + esc(x.r.id + ' ' + x.r.titre) + '">' + esc(x.r.id.replace(/^R-0?/, '')) + '</button>'; }).join('') + '</td>';
+        h += '<td class="h-' + slug(C.niveauRisque(g * v)) + '" data-g="' + g + '" data-v="' + v + '">' + l.map(function (x) { return '<button class="rk' + (x.r[vk] !== null && x.r[vk] !== undefined && x.r[vk] !== '' ? ' fixe' : '') + '" data-act="open-risk" data-id="' + esc(x.r.id) + '" title="' + esc(x.r.id + ' ' + x.r.titre) + '" aria-label="' + esc(x.r.id + ' ' + x.r.titre + ', gravité ' + g + ', vraisemblance ' + v + '. Flèches : déplacer. Entrée : ouvrir.') + '">' + esc(x.r.id.replace(/^R-0?/, '')) + '</button>'; }).join('') + '</td>';
       });
       h += '</tr>';
     });
     return h + '</tbody></table>';
   }
+  // Cartes des risques : déplacer un numéro recote le risque (souris, doigt, stylet ou clavier).
+  function placerRisque(id, carte, g, v) {
+    var r = risk(id), cles = ['gravite', 'vraisemblance', 'graviteResiduelle', 'vraisemblanceResiduelle', 'option'], av = {}; if (!r) return;
+    cles.forEach(function (k) { av[k] = r[k]; });
+    var o = ISO.placer(state.audit, r, carte, g, v);
+    if (!o.ok) { if (o.message) toast(o.message, 'err'); render(); return; }
+    state.riskUndo = { audit: state.audit.id, id: id, av: av, texte: id + ' : risque ' + (carte === 'actuel' ? 'actuel' : 'résiduel') + ' passé en gravité ' + g + ', vraisemblance ' + v + '.' + (o.message ? ' ' + o.message : '') };
+    markDirty(); render();
+  }
+  function riskAide(a) {
+    var u = state.riskUndo; if (u && (u.audit !== a.id || !risk(u.id))) u = state.riskUndo = null;
+    return '<div class="card risk-aide no-print"><p>' + (u ? '<b>' + esc(u.texte) + '</b> <button class="btn sm" data-act="risk-undo">Annuler</button>' : '<b>Faites glisser un numéro</b> d\'une case à l\'autre pour changer sa cotation. Cliquez dessus pour ouvrir sa fiche. Au clavier : flèches.') + '</p>' +
+      '<p class="muted small"><span class="rk fixe ex">3</span> Vraisemblance fixée à la main. Les autres viennent du niveau des mesures.</p></div>';
+  }
+  var pion = null, pionClic = 0;
+  document.addEventListener('pointerdown', function (e) {
+    pionClic = 0;
+    var b = e.target.closest && e.target.closest('.heat-r .rk'); if (!b || e.button) return;
+    pion = { b: b, id: b.dataset.id, t: b.closest('table'), x: e.clientX, y: e.clientY, p: e.pointerId, on: false };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!pion || e.pointerId !== pion.p) return;
+    var dx = e.clientX - pion.x, dy = e.clientY - pion.y;
+    if (!pion.on) {
+      if (Math.abs(dx) + Math.abs(dy) < 6) return;
+      pion.on = true; pion.b.classList.add('drag'); pion.t.classList.add('cible');
+      if (pion.t.dataset.carte === 'residuel') { var k = ISO.computeRisk(state.audit, risk(pion.id)); $$('td', pion.t).forEach(function (c) { c.classList.toggle('non', +c.dataset.g > k.gravite || +c.dataset.v > k.vraisemblance); }); }
+    }
+    e.preventDefault(); pion.b.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    var c = (document.elementsFromPoint(e.clientX, e.clientY).filter(function (x) { return x.tagName === 'TD' && pion.t.contains(x); }) || [])[0];
+    if (c !== pion.c) { if (pion.c) pion.c.classList.remove('sur'); if (c) c.classList.add('sur'); pion.c = c; }
+  });
+  function lacherPion(ok) {
+    var p = pion; pion = null; if (!p || !p.on) return; pionClic = Date.now();
+    if (ok && p.c) placerRisque(p.id, p.t.dataset.carte, +p.c.dataset.g, +p.c.dataset.v); else render();
+  }
+  document.addEventListener('pointerup', function () { lacherPion(true); });
+  document.addEventListener('pointercancel', function () { lacherPion(false); });
+  document.addEventListener('click', function (e) { if (Date.now() - pionClic < 250) { pionClic = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && pion && pion.on) { lacherPion(false); return; }
+    var b = e.target, d = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (!d || !b.matches || !b.matches('.heat-r .rk')) return;
+    e.preventDefault(); var c = b.closest('td'), t = b.closest('table').dataset.carte, id = b.dataset.id, g = +c.dataset.g + d[0], v = +c.dataset.v + d[1];
+    if (g < 1 || g > 4 || v < 1 || v > 4) return;
+    placerRisque(id, t, g, v); var n = $$('.heat-r[data-carte=' + t + '] .rk').filter(function (x) { return x.dataset.id === id; })[0]; if (n) n.focus({ preventScroll: true });
+  });
   function viewRisques() {
     var a = state.audit, s = ISO.riskSummary(a), eb = EB.actif(a) ? viewEbios() : null;
     var html = head('Analyse de risques', eb ? 'Étude en cinq ateliers, d\'après la méthode EBIOS Risk Manager.' : 'Démarche ISO 27005:2022 : identifier, coter, évaluer, traiter puis faire accepter le risque résiduel.',
@@ -898,7 +946,7 @@
       t('orange', 'flag', s.sansOption, 'Sans décision', s.traites + ' avec une option de traitement') +
       t('navy', 'shieldcheck', s.aAccepter, 'Acceptations à signer', 'risque résiduel au-dessus du seuil') + '</section>' +
       '<section class="grid2"><div class="card"><h2>Risque actuel</h2>' + riskHeat(rows, 'gravite', 'vraisemblance', 'Numéros des risques, avant traitement') + '</div>' +
-      '<div class="card"><h2>Risque résiduel</h2>' + riskHeat(rows, 'graviteResiduelle', 'vraisemblanceResiduelle', 'Une fois le traitement achevé') + '</div></section>' +
+      '<div class="card"><h2>Risque résiduel</h2>' + riskHeat(rows, 'graviteResiduelle', 'vraisemblanceResiduelle', 'Une fois le traitement achevé') + '</div></section>' + riskAide(a) +
       '<div class="card table-wrap"><h2>Registre des risques</h2><table class="table"><thead><tr><th>N°</th><th>Scénario</th><th class="hide-m">Propriétaire</th><th>Actuel</th><th class="hide-m">Traitement</th><th>Résiduel</th><th>Décision</th></tr></thead><tbody>' +
       rows.map(function (x) {
         return '<tr class="clickable" data-act="open-risk" data-id="' + esc(x.r.id) + '" tabindex="0"><td class="ref">' + esc(x.r.id) + '</td><td><b>' + esc(x.r.titre || 'Sans titre') + '</b><small class="muted block">' + x.k.mesures + ' mesures liées' + (x.k.maturite === null ? '' : ', maturité moyenne ' + fmt(x.k.maturite)) + '</small></td>' +
@@ -1276,6 +1324,7 @@
       var n = ISO.inherit(state.audit, CAT, 'ISO'); if (n) markDirty(); render();
       toast(n ? n + ' niveaux repris. Vos propres évaluations sont conservées.' : 'Aucun niveau à reprendre.');
     },
+    'risk-undo': function () { var u = state.riskUndo, r = u && risk(u.id); state.riskUndo = null; if (r) { Object.assign(r, u.av); markDirty(); } render(); },
     'sim-set': function (el) { $('#sim-n').value = el.dataset.n; simMaj(); },
     'mat-vue': function (el) { state.matVue = el.dataset.v; state.matMaj(); },
     'kpi-periode': function (el) { state.kpiPeriode = +el.dataset.p; render(); },
