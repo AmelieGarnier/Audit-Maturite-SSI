@@ -52,6 +52,7 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 |---|---|
 | **Guide** | Cinq étapes affichées en haut de page (organisation, évaluation, risques, plan d'action, restitution), avec un bouton vers la prochaine chose à faire. Il peut être masqué |
 | **Saisie assistée** | Listes de propositions à la place des champs vides, adaptées à l'audit ouvert (échéances calculées, responsables déjà cités, preuves attendues). Le choix « Autre » permet toujours d'écrire son propre texte |
+| **Thème** | Clair ou sombre, au choix, avec un bouton en haut de page. L'impression se fait toujours en clair |
 | **Audits** | Plusieurs organisations, création depuis le catalogue, duplication, import et export JSON |
 | **Organisation** | Référence, version, destinataires, classification, contexte, implantation, périmètre, acteurs, enjeux, documents de référence, points forts, historique des versions |
 | **Questionnaire** | Questionnaire standard par lien fixe ou questionnaire personnalisé. Chaque personne (direction, informatique, salariés) répond en langage courant ; les réponses sont agrégées et **génèrent l'audit** |
@@ -78,6 +79,8 @@ L'audit Global Green est fourni comme **jeu de démonstration**. Il reprend la m
 ![Priorités, évolution du risque et cartographie](docs/captures/tableau-de-bord-risques.png)
 
 ![Simulateur du plan d'action : effet des actions sur le risque et la maturité](docs/captures/simulateur.png)
+
+![Tableau de bord en thème sombre](docs/captures/theme-sombre.png)
 
 ## ISO 27001 et ISO 27005
 
@@ -196,7 +199,7 @@ Les règles sont celles de l'onglet « Méthode » de la matrice d'origine.
 
 ## Export Excel
 
-**Exporter Excel** produit un classeur au format de la matrice d'origine. Il contient 11 onglets, auxquels s'ajoutent *Audit ISO 27001*, *Déclaration d'applicabilité*, *Audit NIS 2*, *Ateliers EBIOS RM* et *Analyse de risques* quand ils sont utilisés : Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit logiciels, Registre des preuves, Éléments non retenus, Synthèse, Plan d'action, Plan de déploiement (Gantt) et Indicateurs.
+**Exporter Excel** produit un classeur au format de la matrice d'origine. Il contient 11 onglets, auxquels s'ajoutent *Audit ISO 27001*, *Déclaration d'applicabilité*, *Audit NIS 2*, *Ateliers EBIOS RM* et *Analyse de risques* quand ils sont utilisés. Il s'ouvre sur la **Synthèse**, avec ses graphiques, puis : Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit logiciels, Registre des preuves, Éléments non retenus, Plan d'action, Plan de déploiement (Gantt) et Indicateurs.
 
 - **Calculs :** dans les onglets d'audit, l'écart, la criticité, la priorité et les risques sont de **vraies formules Excel**. Le classeur se recalcule si on le modifie.
 - **Saisie :** les cellules à remplir sont en jaune pâle, avec des listes déroulantes (retenue, fiabilité, règle écrite, niveaux, gravité, statut).

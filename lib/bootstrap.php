@@ -4,7 +4,7 @@
  */
 declare(strict_types=1);
 
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const MAX_BODY = 8 * 1024 * 1024;
 
 $config = require __DIR__ . '/../config.php';

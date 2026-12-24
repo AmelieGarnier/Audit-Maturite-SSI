@@ -101,7 +101,7 @@
   function sheetXml(sh, styles) {
     var out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'];
     out.push('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
-    out.push('<sheetViews><sheetView workbookViewId="0"' + (sh.zoom ? ' zoomScale="' + sh.zoom + '"' : '') + '>');
+    out.push('<sheetViews><sheetView workbookViewId="0"' + (sh.grid === false ? ' showGridLines="0"' : '') + (sh.zoom ? ' zoomScale="' + sh.zoom + '"' : '') + '>');
     if (sh.freeze) {
       var m = /^([A-Z]+)(\d+)$/.exec(sh.freeze), cIdx = 0;
       for (var i = 0; i < m[1].length; i++) cIdx = cIdx * 26 + m[1].charCodeAt(i) - 64;

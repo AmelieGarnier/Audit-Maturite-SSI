@@ -1320,7 +1320,7 @@
   function exportXlsx() {
     var a = clone(state.audit);
     download(fileName('xlsx'), window.XLSXLite.build(window.SSIExport.build(a, C, CAT)));
-    toast('Matrice Excel exportée.');
+    toast('Classeur exporté : il s\'ouvre sur la Synthèse et ses graphiques.');
   }
   function exportJson() {
     download(fileName('json'), new Blob([JSON.stringify(state.audit, null, 2)], { type: 'application/json' }));
@@ -1723,13 +1723,22 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', function (e) { if ($('#save-state').dataset.state === 'pending') { save(); e.preventDefault(); e.returnValue = ''; } });
 
-  if (window.Chart) {
+  function chartTheme() {
+    if (!window.Chart) return;
     window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     var cs = getComputedStyle(document.documentElement);
     window.Chart.defaults.color = cs.getPropertyValue('--ink-2').trim() || '#4A5560';
     window.Chart.defaults.borderColor = cs.getPropertyValue('--grid').trim() || 'rgba(0,0,0,.08)';
     if (window.Chart.defaults.scales && window.Chart.defaults.scales.radialLinear) window.Chart.defaults.scales.radialLinear.ticks.color = window.Chart.defaults.color;
   }
+  chartTheme();
+  document.addEventListener('ssi:theme', function (e) {
+    chartTheme(); if (!state.audit && state.view !== 'audits') return;
+    var an = window.Chart ? window.Chart.defaults.animation : null, y = window.scrollY;
+    if (window.Chart) window.Chart.defaults.animation = false; // la page doit être complète avant l'impression
+    render(); if (window.Chart) window.Chart.defaults.animation = an;
+    if (!e.detail.impression) window.scrollTo(0, y);
+  });
 
   // ---------- Démarrage ----------
   S.init().then(function () {

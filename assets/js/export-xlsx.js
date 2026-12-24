@@ -1,7 +1,7 @@
 /* SSI Audit — Export Excel au format de la matrice d'audit de maturité.
- * Onglets : Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit ISO 27001 et Déclaration d'applicabilité
+ * Onglets : Synthèse (en premier, avec les graphiques), Présentation, Méthode, Audit ANSSI, Audit CIS Télétravail, Audit ISO 27001 et Déclaration d'applicabilité
  * (si le référentiel est activé), Audit logiciels, Analyse de risques (si elle est renseignée), Registre des preuves,
- * Éléments non retenus, Synthèse, Plan d'action, Plan de déploiement, Indicateurs.
+ * Éléments non retenus, Plan d'action, Plan de déploiement, Indicateurs.
  * Dans les onglets d'audit, écart, criticité, priorité et risques sont des formules Excel : le classeur se
  * recalcule si on le modifie. */
 (function (root) {
@@ -69,7 +69,8 @@
     (audit.historique || []).forEach(function (h) { P.push([c((h.version || '') + ' - ' + fmtDate(h.date), ST.label), c((h.auteur ? h.auteur + ' : ' : '') + (h.commentaire || ''))]); });
     P.push([]);
     P.push([c('Sommaire du classeur', ST.section)]);
-    [['Présentation', 'Identification, classification, historique, contexte de l\'audit.'],
+    [['Synthèse', 'Indicateurs clés et graphiques, niveaux par domaine, suivi des actions, évolution du risque, DICT, méthodes.'],
+      ['Présentation', 'Identification, classification, historique, contexte de l\'audit.'],
       ['Méthode', 'Échelle COBIT 2019, règles de calcul (écart, criticité, priorité, risque), méthodes de vérification, critères DICT.'],
       ['Audit ANSSI', s.parSource.ANSSI ? s.parSource.ANSSI.total + ' mesures du guide d\'hygiène, dont ' + s.parSource.ANSSI.retenus + ' retenues.' : ''],
       ['Audit CIS Télétravail', s.parSource.CIS ? s.parSource.CIS.total + ' recommandations du guide CIS, dont ' + s.parSource.CIS.retenus + ' retenues.' : ''],
@@ -81,7 +82,6 @@
       risques.length ? ['Analyse de risques', risques.length + ' scénarios : cotation, traitement, risque résiduel et acceptation.'] : null,
       ['Registre des preuves', (audit.preuves || []).length + ' preuves, référencées dans chaque ligne d\'audit.'],
       ['Éléments non retenus', 'Mesures non retenues ou allégées : justification, mesure compensatoire, risque résiduel accepté.'],
-      ['Synthèse', 'Indicateurs clés, niveaux par domaine, suivi des actions, évolution du risque, DICT, méthodes.'],
       ['Plan d\'action', 'Chantiers : mesures couvertes, actions clés, responsable, échéance, coût, indicateur, suivi.'],
       ['Plan de déploiement', 'Diagramme de Gantt, activités récurrentes, jalons et critères de passage.'],
       ['Indicateurs', 'Indicateurs de suivi (KPI) et historique des mesures.']].filter(Boolean)
@@ -493,7 +493,7 @@
     });
     var mergesSy = ['A1:H1', 'A2:H2'];
     SY.forEach(function (row, i) { if (row && !Array.isArray(row) && row.h === 45) mergesSy.push('B' + (i + 1) + ':H' + (i + 1)); });
-    sheets.push({ name: 'Synthèse', cols: [50, 16, 16, 17, 14, 16, 10, 10], merges: mergesSy, charts: charts,
+    sheets.unshift({ name: 'Synthèse', zoom: 80, grid: false, cols: [50, 16, 16, 17, 14, 16, 10, 10], merges: mergesSy, charts: charts,
       conditional: [{ ref: 'A' + lvRow + ':A' + (lvRow + 3), rules: rules(LEVEL_FILLS) }], rows: SY });
 
     // ---------- Plan d'action ----------
