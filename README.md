@@ -10,11 +10,13 @@ On évalue chaque mesure de sécurité sur l'échelle COBIT 2019. L'outil calcul
 
 ## L'outil en 33 secondes
 
-<p align="center">
-  <a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4"><img src="docs/video/ssi-audit-demo.gif" width="400" alt="Démonstration : questionnaire, maturité par domaine, simulateur qui fait passer les risques critiques de 43 à 0, carte des risques, planning, export Excel, référentiels ANSSI, CIS, ISO 27001 et NIS 2, analyse de risques ISO 27005 ou EBIOS RM"></a>
-</p>
+<div align="center">
+  
+https://github.com/user-attachments/assets/d7f89e63-2276-48b3-841f-60f610a71501
 
-<p align="center"><a href="https://ameliegarnier.github.io/Audit-Maturite-SSI/docs/video/ssi-audit-demo.mp4">Voir la vidéo avec le son</a> (données de démonstration, affichage simplifié ; le passage de 43 à 0 est une projection)</p>
+</div>
+
+<p align="center">Données de démonstration, affichage simplifié ; le passage de 43 à 0 est une projection</p>
 
 ## Origine du projet
 
