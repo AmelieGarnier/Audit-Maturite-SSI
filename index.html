@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSI Audit · Maturité ANSSI, CIS, ISO 27001, NIS 2 et risques ISO 27005</title>
+  <meta name="description" content="Outil d'audit de maturité de la sécurité des systèmes d'information : guide d'hygiène ANSSI, guide CIS Télétravail, ISO 27001, NIS 2, analyse de risques ISO 27005, échelle COBIT 2019, plan d'action et KPI interactifs.">
+  <meta name="author" content="Amélie Garnier">
+  <link rel="canonical" href="https://ameliegarnier.github.io/Audit-Maturite-SSI/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ameliegarnier.github.io/Audit-Maturite-SSI/">
+  <meta property="og:title" content="SSI Audit · L'audit de maturité SSI prêt à l'emploi">
+  <meta property="og:description" content="Outil open source pour TPE/PME : ANSSI, CIS Télétravail, ISO 27001, NIS 2 et analyse de risques ISO 27005. Questionnaire, écarts, risques et plan d'action calculés automatiquement.">
+  <meta name="twitter:title" content="SSI Audit · L'audit de maturité SSI prêt à l'emploi">
+  <meta name="twitter:description" content="Outil open source pour TPE/PME : ANSSI, CIS Télétravail, ISO 27001, NIS 2 et ISO 27005. Questionnaire, écarts, risques et plan d'action calculés automatiquement.">
+  <meta property="og:image" content="https://ameliegarnier.github.io/Audit-Maturite-SSI/assets/img/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta property="og:image:alt" content="SSI Audit : tableau de bord de pilotage des risques SSI (ANSSI, CIS Télétravail, COBIT 2019)">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:site_name" content="SSI Audit">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://ameliegarnier.github.io/Audit-Maturite-SSI/assets/img/og-image.jpg">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <style id="fg">html{display:none!important}</style>
+  <noscript><style>html{display:block!important}</style></noscript>
+  <script src="assets/js/frame-guard.js?v=1.2.3"></script>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/hanken-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css?v=1.2.3">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="topbar">
+    <button class="topbar-menu" id="menu-toggle" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div class="topbar-title"><b id="top-audit">SSI Audit</b><small id="top-view"></small></div>
+    <span class="topbar-meta"><span class="tb-chip" id="top-date" hidden></span><span id="top-mode" class="tb-mode"></span></span>
+    <span id="top-save" class="save" data-state="ok" aria-hidden="true"></span>
+  </header>
+  <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 28 24" width="28" height="24" aria-hidden="true"><rect x="0" y="16" width="4" height="8" rx="1"/><rect x="6" y="12" width="4" height="12" rx="1"/><rect x="12" y="8" width="4" height="16" rx="1"/><rect x="18" y="4" width="4" height="20" rx="1" class="mark-off"/><rect x="24" y="0" width="4" height="24" rx="1" class="mark-off"/></svg>
+      <div><b>SSI <i>Audit</i></b><span>Maturité · risques</span></div>
+    </div>
+    <div class="current-audit">
+      <span id="audit-name">—</span>
+      <small id="audit-sub"></small>
+      <button class="link" id="btn-audits">Changer d'audit</button>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <button class="side-action" id="btn-xlsx" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Exporter la matrice Excel</button>
+      <button class="side-action" id="btn-json" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Sauvegarder en JSON</button>
+      <button class="side-action" id="btn-print" data-need-audit><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 14h10v6H7z"/></svg>Imprimer ou PDF</button>
+      <a class="side-action" id="btn-logout" href="login.php?logout=1" hidden><svg class="svg-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>Se déconnecter</a>
+      <a class="side-legal" href="mentions-legales.html">Mentions légales et confidentialité</a>
+      <div class="status"><span id="mode-badge" class="mode"></span><span id="save-state" class="save" data-state="ok">Enregistré</span></div>
+    </div>
+  </aside>
+  <div id="local-banner" class="local-banner" role="note" hidden>
+    <p><b>Vos données restent dans ce navigateur.</b> Rien n'est envoyé sur Internet. Sauvegardez vos audits en JSON pour les garder : vider le cache les efface. Évitez les données sensibles sur un poste partagé.</p>
+    <button class="icon-btn" id="lb-close" aria-label="Masquer ce message">✕</button>
+  </div>
+  <main id="main" class="main" tabindex="-1"><p class="loading">Chargement…</p></main>
+
+  <div id="scrim" class="scrim"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-label="Fiche du point de contrôle"></aside>
+
+  <dialog id="modal" class="modal">
+    <div class="modal-head"><h2 id="modal-title"></h2></div>
+    <div id="modal-body" class="modal-body"></div>
+    <div id="modal-foot" class="modal-foot"></div>
+  </dialog>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="noscript">Cette application nécessite JavaScript.</p></noscript>
+  <script src="assets/vendor/chart.umd.min.js?v=1.2.3"></script>
+  <script src="assets/data/catalog-data.js?v=1.2.3"></script>
+  <script src="assets/data/catalog.js?v=1.2.3"></script>
+  <script src="assets/data/demo-globalgreen.js?v=1.2.3"></script>
+  <script src="assets/data/questions.js?v=1.2.3"></script>
+  <script src="assets/data/catalog-iso.js?v=1.2.3"></script>
+  <script src="assets/data/catalog-nis2.js?v=1.2.3"></script>
+  <script src="assets/data/scenarios.js?v=1.2.3"></script>
+  <script src="assets/js/calc.js?v=1.2.3"></script>
+  <script src="assets/js/iso.js?v=1.2.3"></script>
+  <script src="assets/js/qshared.js?v=1.2.3"></script>
+  <script src="assets/js/xlsx-lite.js?v=1.2.3"></script>
+  <script src="assets/js/export-xlsx.js?v=1.2.3"></script>
+  <script src="assets/js/store.js?v=1.2.3"></script>
+  <script src="assets/js/app.js?v=1.2.3"></script>
+</body>
+</html>
