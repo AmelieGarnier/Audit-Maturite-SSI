@@ -920,3 +920,4 @@ tr.flash td { background: var(--blue-soft); transition: background .3s; }
 .table.pile td[data-l]::before { content: attr(data-l); display: block; margin-bottom: .25rem; font: 700 .66rem var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .table.pile input:not([type=checkbox]), .table.pile select, .table.pile textarea { width: 100%; min-width: 0; max-width: none; } .table.pile .inline-form { display: flex; flex-wrap: wrap; } .table.pile .inline-form input { flex: 1 1 7rem; }
 .table td textarea { field-sizing: content; min-height: 2.4rem; }
+@media (max-width: 1180px) { .g-scale .g-track span:nth-child(even) { display: none; } }
